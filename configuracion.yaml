@@ -1,0 +1,40 @@
+# ARCHIVO PRINCIPAL DE CONFIGURACIÓN; cambie valores aquí, no en el código.
+datos:
+  origen: datos/original/datos.txt
+  elegibilidad: articulo_244  # articulo_244 (6 empalmes y 3 fy=0) | todos_253
+  variables:  # nueve predictores; orden replicado en todos los gráficos
+    - fc_mpa
+    - esbeltez_L_H
+    - carga_axial_norm
+    - rho_longitudinal
+    - fy_long_mpa
+    - fy_trans_mpa
+    - rho_transversal
+    - espaciamiento_s_H
+    - relacion_B_H
+particion:
+  semilla: 42
+  division: estratificada  # 80/20 con stratify=falla; la prueba no se toca hasta el final
+  fraccion_prueba: 0.20
+  pliegues_cv: 5
+  smote:
+    sampling_strategy: not majority
+    k_neighbors: 5
+    random_state: 42
+modelos:
+  comparar: [dummy, decision_tree, random_forest, xgboost, mlp]
+  metrica_seleccion: f1_macro
+  xgboost:
+    n_estimators: 160
+    max_depth: 3
+    learning_rate: 0.05
+    subsample: 0.85
+    colsample_bytree: 0.90
+    reg_lambda: 2.0
+figuras:
+  dpi: 250
+  mapa_variables: [esbeltez_L_H, rho_longitudinal]
+  mapa_alternativo: [esbeltez_L_H, espaciamiento_s_H]
+  resolucion_mapa: 95
+  intervalos_cuantiles: [0.04, 0.96]
+  # Las otras siete variables se fijan a la mediana de ENTRENAMIENTO.

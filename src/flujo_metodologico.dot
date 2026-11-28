@@ -1,0 +1,59 @@
+digraph PEER {
+  layout=neato;
+  overlap=true;
+  splines=curved;
+  bgcolor="white";
+  pad=0.22;
+  node [shape=box, style="filled,rounded", color="#526D85", fillcolor="#EDF3F8",
+        fontname="Helvetica", fontsize=10, fontcolor="#193B56", penwidth=1.0,
+        margin="0.13,0.09", width=2.15, height=0.82, fixedsize=true, pin=true];
+  edge [color="#698296", arrowsize=0.68, penwidth=1.1, fontname="Helvetica",
+        fontsize=8.5, fontcolor="#44586A"];
+
+  // Columna 1: preparación de los datos, de arriba hacia abajo.
+  peer  [label="Base PEER\n253 ensayos",                         pos="80,450!"];
+  depur [label="Selección y depuración\n244 elegibles · 9 excluidos\nR1–R5", pos="80,330!"];
+  vars  [label="Definición de variables\n9 predictores:\nf'c, L/H, ηP, ρl,\nfyl,eq, fyt, ρsh, s/H, B/H",
+         pos="80,210!", width=2.35, height=1.08, fontsize=8.6];
+  split [label="División 80/20\n195 entrenamiento\n49 prueba estratificada", pos="80,90!"];
+
+  // Columna 2: preprocesamiento y búsqueda, de abajo hacia arriba.
+  smote [label="SMOTE dentro de la CV\n5 pliegues\nScalar → SMOTE → ajuste",
+         pos="290,90!", fillcolor="#E4F3EA", color="#477C63"];
+  train [label="Entrenamiento de modelos\nDecision Tree · RF · XGB\npredicciones OOF",
+         pos="290,210!", fillcolor="#E4F3EA", color="#477C63"];
+  optim [label="Optimización\nGridSearchCV · 50 configs\ncriterio: F1 macro en CV",
+         pos="290,330!", fillcolor="#E4F3EA", color="#477C63"];
+
+  // Columna 3: rama independiente de la prueba reservada, hacia arriba.
+  test [label="PRUEBA RESERVADA\n49 registros intactos\nsin SMOTE",
+        pos="500,30!", fillcolor="#FFF1E0", color="#B6884A"];
+  eval [label="EVALUACIÓN COMPARATIVA\nmétricas globales y por clase\nmatrices · F1 macro",
+        pos="500,160!", fillcolor="#FFF1E0", color="#B6884A"];
+
+  // Columna 4: selección, interpretación y salida, hacia abajo.
+  select [label="Selección de modelo\nDecision Tree · RF · XGB",
+          pos="710,330!", fillcolor="#E4F3EA", color="#477C63"];
+  shap   [label="Interpretabilidad SHAP\nimportancia global y local\nsin reentrenamiento",
+          pos="710,210!", fillcolor="#F1EFF7", color="#7B6CA6"];
+  output [label="SALIDA\nClasificación del modo de falla\nflexión · cortante · flexión–cortante",
+          pos="710,90!", fillcolor="#FFF1E0", color="#B6884A"];
+
+  // Preparación de los datos.
+  peer -> depur -> vars -> split;
+
+  // Rama de entrenamiento: la división alimenta SMOTE y la CV sube hasta la optimización.
+  split -> smote [label="195"];
+  smote -> train -> optim;
+
+  // Selección del ganador y explicación.
+  optim -> select [label="mejor F1"];
+  select -> shap -> output;
+
+  // Rama de prueba: sale de la división, se evalúa y convergen ambas ramas en SALIDA.
+  wp [pos="290,-15!", label="", shape=none, style=invis, width=0, height=0, pin=true];
+  split -> wp [arrowhead=none, style=dashed, color="#B6884A", constraint=false];
+  wp -> test [color="#B6884A", style=dashed];
+  test -> eval [color="#B6884A"];
+  eval -> output [color="#B6884A", style=dashed];
+}

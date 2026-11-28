@@ -1,0 +1,91 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "PEER 1 — Inspeccionar",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "ejecutar.py",
+        "inspeccionar"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PEER 2 — Entrenar y comparar",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "ejecutar.py",
+        "entrenar"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PEER 3 — Completo: entrenar y visualizar",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "ejecutar.py",
+        "todo"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Figura 1 — Regenerar Graphviz",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "-m",
+        "src.flujo_graphviz"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Artículo — Compilar PDF",
+      "type": "shell",
+      "command": "latexmk",
+      "args": [
+        "-pdf",
+        "-interaction=nonstopmode",
+        "-halt-on-error",
+        "-outdir=../resultados/articulo",
+        "main.tex"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/articulo"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PEER — Ejecutar pruebas",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "-m",
+        "pytest",
+        "-q"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

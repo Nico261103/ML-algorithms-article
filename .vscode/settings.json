@@ -1,0 +1,5 @@
+{
+  "python.analysis.extraPaths": ["${workspaceFolder}"],
+  "latex-workshop.latex.outDir": "%DIR%/../resultados/articulo",
+  "files.exclude": {"**/__pycache__": true, "**/.pytest_cache": true}
+}

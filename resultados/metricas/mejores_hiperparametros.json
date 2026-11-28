@@ -1,0 +1,18 @@
+{
+  "decision_tree": {
+    "clasificador__criterion": "gini",
+    "clasificador__max_depth": 7,
+    "clasificador__min_samples_leaf": 2
+  },
+  "random_forest": {
+    "clasificador__max_depth": 5,
+    "clasificador__max_features": "sqrt",
+    "clasificador__min_samples_leaf": 5,
+    "clasificador__n_estimators": 300
+  },
+  "xgboost": {
+    "clasificador__learning_rate": 0.05,
+    "clasificador__max_depth": 2,
+    "clasificador__n_estimators": 100
+  }
+}

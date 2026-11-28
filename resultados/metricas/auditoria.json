@@ -1,0 +1,27 @@
+{
+  "registros_originales": 253,
+  "registros_elegibles": 244,
+  "excluidos": 9,
+  "exclusion_empalmes": 6,
+  "exclusion_sin_fy_long": 3,
+  "recuento_clases": {
+    "Flexión": 193,
+    "Flexión-cortante": 34,
+    "Cortante": 17
+  },
+  "grupos_huella_ambiguos": 2,
+  "registros_con_huella_ambigua": 4,
+  "faltantes_predictoras": {
+    "fc_mpa": 0,
+    "esbeltez_L_H": 0,
+    "carga_axial_norm": 0,
+    "rho_longitudinal": 0,
+    "fy_long_mpa": 0,
+    "fy_trans_mpa": 0,
+    "rho_transversal": 0,
+    "espaciamiento_s_H": 0,
+    "relacion_B_H": 0
+  },
+  "advertencia": "No inferir causalidad; los grupos de entrada idéntica pueden tener etiquetas diferentes.",
+  "sha256_original": "1a68d715ca84da784cf8a74da7c76ed6c8693123f0ed748766ef41c16a033190"
+}

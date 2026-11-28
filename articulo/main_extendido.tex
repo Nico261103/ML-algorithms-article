@@ -1,0 +1,576 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{svg}
+\usepackage{amsmath,amssymb,booktabs,graphicx,caption,placeins}
+\usepackage{hyperref,siunitx,array}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=blue}
+\captionsetup{font=small,labelfont=bf,justification=justified}
+\svgpath{{../resultados/figuras/}}
+\graphicspath{{../resultados/figuras/}}
+\input{../resultados/tablas/indicadores_automaticos.tex}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{2em}
+\newcommand{\fc}{f'_c}
+\title{\textbf{Clasificación de modos de falla en columnas de concreto armado mediante árboles y ensambles: evaluación comparativa reproducible}}
+\author{Nicolas Silver Manco Arroyo, Guillermo Alcántara Egúsquiza, Clesner Regalado Isla}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+La clasificación de los mecanismos de falla en columnas de concreto armado requiere modelar
+interacciones entre geometría, carga axial, resistencia y refuerzo con muestras desbalanceadas.
+Este estudio establece un protocolo común para comparar Decision Tree, Random Forest y XGBoost,
+distinguiendo la selección del clasificador, la evaluación reservada y la capacidad de
+transferencia entre campañas experimentales. De 253 ensayos recopilados de PEER, 244 cumplieron
+los criterios de elegibilidad (193 de flexión, 34 de flexión--cortante y 17 de cortante). Nueve
+variables físicas se utilizaron para construir grupos de observaciones con entradas idénticas y
+separar 195 ensayos de entrenamiento y 49 de prueba. La selección se efectuó mediante cuatro
+pliegues agrupados y $F_1$ macro promedio, sin consultar la prueba. XGBoost obtuvo $F_1$ macro de
+\XGBCvFone{} $\pm$ \XGBCvStd{}, Random Forest de \RFCvFone{} $\pm$ \RFCvStd{} y Decision Tree de
+\DTCvFone{} $\pm$ \DTCvStd{}. Sin embargo, Random Forest presentó el mayor coeficiente de
+correlación de Matthews sobre predicciones fuera de pliegue (\RFMcc{}), frente a \XGBMcc{} de
+XGBoost. El modelo preseleccionado registró $F_1$ macro de \TestFone{} en la prueba reservada, con
+dos aciertos entre tres casos de cortante. Una validación alternativa, agrupada por estudio
+experimental, redujo el rendimiento medio de los tres modelos. Las matrices de confusión,
+superficies condicionales e importancia por permutación identificaron diferencias en los patrones
+predictivos, sin atribuir causalidad física. El protocolo muestra que la clasificación relativa
+depende de la métrica y de la independencia experimental, y que se requiere validación externa
+para sustentar su aplicación estructural.
+\end{abstract}
+\noindent\textbf{Palabras clave:} columnas de concreto armado; falla por cortante; clasificación
+multiclase; árbol de decisión; Random Forest; XGBoost; validación cruzada agrupada.
+
+\section{Introducción}
+El modo de falla de una columna de concreto armado es una variable de interés para la
+interpretación de su respuesta estructural ante demandas laterales. La flexión, el cortante y su
+interacción representan mecanismos que pueden presentar diferencias en capacidad de deformación y
+degradación resistente. Su reconocimiento a partir de características geométricas y mecánicas
+constituye una tarea de clasificación, distinta de la predicción de una resistencia o deformación
+continua. Las relaciones entre los parámetros son multivariadas y generalmente no lineales, por lo
+que una función de discriminación sencilla puede ser insuficiente en toda la diversidad de ensayos
+recopilados.
+
+La literatura ha estudiado la predicción de mecanismos mediante bosques aleatorios y ensambles de
+aprendizaje supervisado, algunos de ellos informados por características físicas
+\cite{mega2023,kim2024,yu2023}. Sin embargo, un buen porcentaje de aciertos en una base dominada
+por flexión puede coexistir con errores relevantes al distinguir cortante de flexión--cortante.
+Asimismo, las comparaciones entre algoritmos se vuelven difíciles de interpretar cuando se
+modifican simultáneamente el reparto de los datos, el balanceo y los hiperparámetros. En la base
+PEER, además, ensayos de una misma campaña pueden compartir condiciones de diseño o información
+experimental, lo que hace relevante definir qué significa una predicción fuera de muestra.
+
+El problema investigado es, por tanto, \emph{si la aparente ventaja de un algoritmo de ensamble se
+mantiene cuando los tres clasificadores se someten al mismo diseño experimental y se considera el
+desempeño de las categorías menos representadas}. La hipótesis operativa plantea que los ensambles
+pueden mejorar el rendimiento de un árbol individual, pero que el orden de los modelos variará en
+función de la métrica y del esquema de validación. Se comparan de forma controlada Decision Tree
+(DT), Random Forest (RF) y XGBoost (XGB), conservando iguales variables, particiones y
+procedimiento de evaluación.
+
+La contribución consiste en vincular una auditoría trazable de ensayos, un protocolo de selección
+previo a la prueba, errores identificados por mecanismo y análisis interpretables en un mismo
+experimento reproducible. La comparación no se limita a señalar al modelo de mayor puntuación:
+examina el origen de sus aciertos y confusiones, la geometría de las decisiones condicionadas y la
+sensibilidad a la procedencia experimental. Este alcance se diferencia de una demostración de
+ventajas universales de un algoritmo y permite delimitar el valor real de una herramienta
+predictiva para la investigación estructural.
+
+\section{Materiales y métodos}
+\subsection{Diseño experimental y secuencia de análisis}
+La investigación adoptó un diseño comparativo supervisado, con una etapa inicial de auditoría de
+los registros, seguida de ingeniería de características, partición, validación cruzada, ajuste de
+clasificadores y evaluación final. La Figura~\ref{fig:flujo} representa las dependencias entre
+esas operaciones. La comparación de algoritmos se realizó exclusivamente con el conjunto de
+entrenamiento, mientras que el conjunto reservado se destinó a una única evaluación posterior a la
+selección. Las métricas, las visualizaciones y los análisis de sensibilidad se calcularon a partir
+de los registros experimentales y de las predicciones almacenadas; ninguna figura se empleó para
+modificar retrospectivamente la partición.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{00_flujo_metodologico.pdf}
+\caption{Secuencia del experimento. Los 253 registros originales se auditan antes de obtener las
+nueve características; los 244 elegibles se dividen en entrenamiento y prueba por grupos de
+entradas idénticas. La rama central de entrenamiento alimenta la validación cruzada, la selección
+por $F_1$ macro con desempate por MCC y el reajuste. Las líneas discontinuas son comprobaciones
+paralelas que no intervienen en la selección: la sensibilidad por estudio y la consulta única de la
+prueba reservada. El cuadro final corresponde a la evaluación del ganador.}
+\label{fig:flujo}\end{figure}
+
+\subsection{Base experimental, elegibilidad y representación de variables}
+Se empleó el archivo tabulado de PEER con 253 ensayos. La auditoría excluyó seis especímenes con
+empalme longitudinal y tres sin resistencia de fluencia longitudinal válida, según la condición
+definida para el conjunto de referencia. Quedaron 244 observaciones y tres etiquetas provenientes
+del registro experimental: 1, flexión; 2, cortante; y 3, flexión--cortante. Para las rutinas de
+clasificación, estas etiquetas se mapearon a tres códigos consecutivos sin cambiar su significado
+físico. El archivo bruto se conserva sin modificaciones y la auditoría exporta el identificador de
+cada registro y la causa de elegibilidad.
+
+El vector predictor $\mathbf{x}\in\mathbb{R}^{9}$ contiene resistencia a compresión del concreto
+$f'_c$, esbeltez $L/H$, carga axial normalizada $\eta_P$, cuantía longitudinal $\rho_l$,
+resistencia equivalente de fluencia longitudinal $f_{yl,eq}$, resistencia de fluencia transversal
+$f_{yt}$, cuantía transversal $\rho_{sh}$, separación normalizada $s/H$ y relación de aspecto
+$B/H$. Las definiciones se resumen en la Tabla~\ref{tab:variables}; todas corresponden a
+información previa a la determinación del modo de falla.
+\begin{table}[!htbp]\centering\small
+\caption{Variables empleadas en los tres clasificadores y su interpretación
+física.}\label{tab:variables}
+\begin{tabular}{p{0.20\linewidth}p{0.57\linewidth}p{0.12\linewidth}}\toprule
+Variable & Interpretación & Unidad\\\midrule
+$f'_c$ & Resistencia a compresión del concreto & MPa\\
+$L/H$ & Longitud de referencia respecto a dimensión transversal $H$ & --\\
+$\eta_P$ & Razón de fuerza axial respecto a capacidad axial de referencia & --\\
+$\rho_l$ & Cuantía de refuerzo longitudinal & --\\
+$f_{yl,eq}$ & Fluencia equivalente del acero longitudinal & MPa\\
+$f_{yt}$ & Fluencia del refuerzo transversal & MPa\\
+$\rho_{sh}$ & Cuantía volumétrica de refuerzo transversal & --\\
+$s/H$ & Separación del refuerzo transversal relativa a $H$ & --\\
+$B/H$ & Relación de dimensiones de la sección rectangular & --\\\bottomrule
+\end{tabular}\end{table}
+
+Con $P$ expresada en kN, $B$ y $H$ en mm y $f'_c$ en MPa, la normalización empleada fue
+\begin{equation}\label{eq:features}
+\eta_P=\frac{1000P}{BHf'_c},\qquad \lambda=\frac{L}{H},\qquad \eta_s=\frac{s}{H}.
+\end{equation}
+El cálculo de $f_{yl,eq}$ utiliza ponderación por áreas de las barras de esquina e intermedias.
+Cuando los registros no describen con precisión la distribución de esas barras, la equivalencia
+reproduce la hipótesis implementada en el código y no debe interpretarse como medición directa de
+cada barra. Se excluyeron del conjunto predictor los identificadores de ensayo, los comentarios de
+daño y cualquier variable registrada a consecuencia de la falla. Esta separación previene la
+incorporación inadvertida de información que no existiría al efectuar una predicción previa al
+ensayo.
+
+\subsection{Partición y control de dependencia experimental}
+La muestra fue dividida en \TrainN{} observaciones de entrenamiento y \TestN{} de prueba
+reservada, procurando una proporción cercana al 80/20 y representación de las tres clases. La
+diferencia respecto de una partición aleatoria simple reside en el criterio de agrupación: se
+calculó una huella de las nueve variables numéricas y se prohibió que un grupo de entradas
+idénticas apareciera en ambos conjuntos. El procedimiento utilizó \texttt{StratifiedGroupKFold},
+con semilla 42, para construir la partición reservada. Entre los cinco pliegues candidatos se
+seleccionó el de menor desviación combinada de tamaño y proporción de clases, sin consultar
+desempeño de modelos. Se conservaron tanto los índices como los identificadores PEER para permitir
+reconstruir exactamente las asignaciones.
+
+La comparación interna utilizó $K=4$ pliegues agrupados del conjunto de entrenamiento. Cada
+algoritmo fue ajustado en tres pliegues y evaluado en el cuarto, rotando el pliegue excluido. Así
+se obtuvieron predicciones fuera de pliegue (\textit{out-of-fold}, OOF) de las 195 observaciones
+de entrenamiento, sin utilizar su propio registro en el ajuste del clasificador que las predijo.
+Los pasos dependientes de los datos de entrenamiento, incluidas las ponderaciones de clase y el
+escalado requerido por la referencia neuronal secundaria, se calcularon dentro de cada ajuste. En
+el contraste principal entre árboles se utilizaron ponderaciones de clase, no SMOTE, de manera que
+los resultados \emph{no reproducen} el protocolo anterior de cinco pliegues y sobremuestreo. Este
+cambio obliga a comparar los algoritmos solamente dentro de esta nueva ejecución.
+
+El agrupamiento por huella controla la repetición exacta de características, pero no descarta
+otras dependencias entre especímenes de una misma campaña. Por ello se definió una segunda
+comprobación, sin consultar la prueba final: volver a evaluar DT, RF y XGB con pliegues separados
+por estudio experimental. Ambas validaciones emplean los mismos 195 registros de entrenamiento y
+las mismas configuraciones, pero particiones diferentes; sus resultados describen sensibilidad al
+diseño y no una comparación pareada de pliegues.
+
+\subsection{Modelos y configuración de entrenamiento}
+El protocolo incluyó además un clasificador de clase mayoritaria y una red neuronal (MLP) bajo las
+mismas particiones; el análisis se centra en los tres modelos basados en árboles, que son el
+objeto del estudio. Los tres estimadores reciben el mismo vector de nueve características y
+predicen una de las categorías $\mathcal C=\{F,FC,C\}$. DT es un árbol CART que selecciona
+sucesivamente cortes univariados $x_j\leq t$ por disminución de impureza. La impureza de Gini de
+un nodo es
+\begin{equation}\label{eq:gini}
+G(N)=1-\sum_{c\in\mathcal C}p(c\mid N)^2,
+\end{equation}
+donde $p(c\mid N)$ es la proporción ponderada de observaciones de clase $c$ en ese nodo. La
+configuración estableció profundidad máxima de cinco niveles, mínimo de tres muestras por hoja y
+ponderación equilibrada por clase. La secuencia de divisiones ofrece reglas localmente legibles,
+aunque su estabilidad depende de la composición de las muestras de entrenamiento.
+
+RF construye $B=180$ árboles sobre remuestreos \textit{bootstrap} y selecciona aleatoriamente
+subconjuntos de variables en cada división \cite{breiman2001}. Sus probabilidades de clase se
+agregan mediante
+\begin{equation}\label{eq:rf}
+\widehat p_c^{RF}(\mathbf{x})=\frac1B\sum_{b=1}^{B}\widehat p_{c,b}(\mathbf{x}),\qquad
+\widehat y^{RF}(\mathbf{x})=\arg\max_{c\in\mathcal C}\widehat p_c^{RF}(\mathbf{x}).
+\end{equation}
+Se fijaron al menos dos observaciones por hoja, $\sqrt{9}$ variables candidatas por división y
+ponderación \texttt{balanced\_subsample}. La agregación reduce la dependencia de un solo árbol sin
+eliminar la incertidumbre de las clases minoritarias.
+
+XGBoost incorpora secuencialmente árboles de profundidad limitada para minimizar una pérdida
+logarítmica multiclase regularizada \cite{chen2016}. Su función aditiva toma la forma
+\begin{equation}\label{eq:xgb}
+F_c^{(T)}(\mathbf{x})=\sum_{t=1}^{T}f_{t,c}(\mathbf{x}),\qquad
+\widehat p_c(\mathbf{x})=\frac{e^{F_c^{(T)}(\mathbf{x})}}{\sum_{h\in\mathcal
+C}e^{F_h^{(T)}(\mathbf{x})}},
+\end{equation}
+donde las funciones $f_{t,c}$ representan la contribución del ensamble a los puntajes por clase.
+Se usaron 160 estimadores, profundidad máxima tres, tasa de aprendizaje $0.05$, fracciones de
+muestreo de filas $0.85$ y columnas $0.90$, y regularización $L_2$ igual a $2.0$. Los
+hiperparámetros de los tres métodos fueron fijos durante esta comparación; no se llevó a cabo una
+búsqueda anidada, condición que limita la afirmación de superioridad óptima de un modelo.
+
+\subsection{Indicadores, selección e interpretación de las predicciones}
+La métrica principal de selección fue el promedio de $F_1$ macro de los cuatro pliegues:
+\begin{equation}\label{eq:f1}
+F_{1,\mathrm{macro}}=\frac13\sum_{c\in\mathcal C}\frac{2P_cR_c}{P_c+R_c},\qquad
+R_c=\frac{TP_c}{TP_c+FN_c},\qquad
+P_c=\frac{TP_c}{TP_c+FP_c}.
+\end{equation}
+Los símbolos $TP_c$, $FP_c$ y $FN_c$ corresponden, respectivamente, a verdaderos positivos, falsos
+positivos y falsos negativos de la clase $c$. Esta media da igual peso a los tres mecanismos,
+aunque su presencia en la muestra sea desigual. Como indicadores complementarios se calcularon
+exactitud, exactitud balanceada, coeficiente de correlación de Matthews (MCC), métricas por clase
+y matrices de confusión. El ganador se eligió por la media de $F_1$ macro, con desempate por MCC
+sobre predicciones OOF, y antes de calcular su prueba reservada; así se evitó seleccionar
+retrospectivamente por el resultado de evaluación final.
+
+Para contrastar el uso de variables entre modelos se estimó la \emph{importancia por permutación}
+en cada pliegue de validación. La medida es la diferencia entre el $F_1$ macro original y el
+calculado al desordenar una característica, repetida tres veces por pliegue, manteniendo el
+estimador ajustado. A diferencia de las importancias nativas de los árboles, esta definición es
+comparable entre DT, RF y XGB. Su disminución puede aproximarse a cero para variables redundantes
+o correlacionadas sin que ello indique irrelevancia física.
+
+Las superficies de clasificación se calcularon evaluando los modelos de nueve variables sobre una
+malla bidimensional, con las otras siete entradas fijadas a medianas del entrenamiento. Cada
+superficie es una \emph{sección condicional} del clasificador, no una frontera mecánica universal
+ni una evaluación fuera de pliegue. La descomposición SHAP se reservó para interpretar el
+funcionamiento del modelo preseleccionado \cite{lundberg2017}; su magnitud describe aportes
+predictivos del estimador, no efectos causales ni derivadas de resistencia estructural.
+
+\section{Resultados}
+\subsection{Composición de la muestra y cobertura del espacio predictor}
+La auditoría redujo los 253 registros a 244 observaciones elegibles, distribuidas en 193 ensayos
+de flexión (79.1\%), 34 de flexión--cortante (13.9\%) y 17 de cortante (7.0\%). La
+Figura~\ref{fig:clases} permite identificar el desbalance antes del ajuste. La frecuencia
+mayoritaria establece que una elevada exactitud por sí sola puede corresponder a un clasificador
+que reconoce flexión pero falla en los mecanismos con participación de cortante.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.78\linewidth]{01_distribucion_clases}
+\caption{Número y proporción de ensayos elegibles para cada modo de falla. Se presentan valores
+observados antes de la partición y de cualquier entrenamiento.}\label{fig:clases}\end{figure}
+
+Las distribuciones de $L/H$, $\rho_l$, $s/H$ y $\eta_P$ de la Figura~\ref{fig:distribuciones}
+muestran variabilidad dentro de cada categoría y solapamiento entre ellas. Esta superposición
+anticipa que ninguna de las cuatro variables puede interpretarse aisladamente como una regla
+determinista de modo de falla. La separación formal se realiza usando las nueve entradas, no
+únicamente las representaciones bidimensionales.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.92\linewidth]{02_distribuciones_fisicas}
+\caption{Distribuciones de cuatro predictores seleccionados, por mecanismo de falla. Cada caja
+representa el intervalo intercuartílico y las observaciones se muestran con dispersión horizontal;
+F, FC y C corresponden a flexión, flexión--cortante y
+cortante.}\label{fig:distribuciones}\end{figure}
+
+La Figura~\ref{fig:correlaciones} resume las correlaciones de Spearman entre los nueve predictores.
+Existen asociaciones moderadas entre geometría, cuantía y carga, de modo que una importancia baja
+en un esquema de permutación o atribución no puede interpretarse como ausencia de relación física
+con el mecanismo de falla. Las superficies y las importancias se leen, por tanto, como
+descripciones del clasificador y no como efectos aislados de cada variable.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.82\linewidth]{03_correlaciones}
+\caption{Matriz de correlación de Spearman de los nueve predictores sobre las 244 observaciones
+elegibles. Las asociaciones entre variables explican parte de la dificultad de atribuir
+importancia a un único parámetro.}\label{fig:correlaciones}\end{figure}
+
+La partición por huella produjo los tamaños por clase indicados en la Tabla~\ref{tab:split}.
+Ningún conjunto de entradas idénticas se asignó simultáneamente al entrenamiento y la prueba. Esto
+constituye un control explícito sobre una fuente posible de sobreestimación del rendimiento,
+aunque las pruebas por estudio posteriores son necesarias para examinar dependencias más amplias.
+\begin{table}[!htbp]\centering
+\caption{Asignación de ensayos elegibles al entrenamiento y a la prueba reservada.}\label{tab:split}
+\input{../resultados/tablas/distribucion_particiones.tex}
+\end{table}
+
+\subsection{Desempeño comparativo durante la validación cruzada}
+Los tres modelos se evaluaron sobre los mismos cuatro pliegues agrupados. El valor medio de $F_1$
+macro fue \DTCvFone{} $\pm$ \DTCvStd{} para DT, \RFCvFone{} $\pm$ \RFCvStd{} para RF y
+\XGBCvFone{} $\pm$ \XGBCvStd{} para XGB, donde el segundo término es la desviación estándar entre
+pliegues y no un intervalo de confianza. Según el criterio fijado, XGB registró el mayor promedio;
+no obstante, la diferencia frente a RF fue de 0.018, inferior a la variabilidad observada entre
+particiones. La Tabla~\ref{tab:pliegues} hace explícita esa dispersión: XGB osciló entre 0.609 y
+0.920 según el pliegue excluido y DT cayó hasta 0.591 en el cuarto pliegue. Por lo tanto, el
+resultado define la regla de selección del experimento, pero no demuestra que XGB sea
+universalmente superior.
+\begin{table}[!htbp]\centering\small
+\caption{$F_1$ macro por pliegue en los cuatro pliegues agrupados del conjunto de entrenamiento.}
+\label{tab:pliegues}
+\input{../resultados/tablas/f1_pliegues_tres_modelos.tex}
+\end{table}
+
+\begin{table}[!htbp]\centering\small
+\caption{Comparación interna de los tres modelos. DE: desviación entre pliegues; OOF: predicciones
+fuera de pliegue realizadas sobre las mismas 195 observaciones.}\label{tab:comparacion}
+\resizebox{\linewidth}{!}{\input{../resultados/tablas/comparacion_clasificadores.tex}}
+\end{table}
+\begin{figure}[!htbp]\centering
+\includesvg[width=\linewidth]{21_comparativa_DT_RF_XGB}
+\caption{Comparación por criterio de selección y por clase. (a) Media $\pm$ DE de $F_1$ macro en
+cuatro pliegues. (b) $F_1$ de los tres modos de falla calculado con predicciones OOF. Las métricas
+proceden únicamente del conjunto de entrenamiento.}\label{fig:comparacion}\end{figure}
+
+El detalle por clase permite explicar la diferencia entre las medias. En la validación OOF, DT
+identificó 139 de 154 casos de flexión, 22 de 27 de flexión--cortante y 7 de 14 de cortante. RF
+incrementó los aciertos de flexión a 152 de 154, mantuvo 22 de 27 en flexión--cortante y reconoció
+7 de 14 de cortante. XGB obtuvo 149 de 154, 22 de 27 y 9 de 14, respectivamente. En consecuencia,
+el mayor MCC OOF de RF (\RFMcc{} frente a \XGBMcc{} de XGB) es compatible con una mejor
+concordancia global, mientras la ventaja de XGB por $F_1$ macro refleja, en parte, su mejor
+reconocimiento del mecanismo minoritario. La Figura~\ref{fig:matrices} permite verificar todos los
+errores sin reducir la explicación a una sola puntuación.
+
+\begin{figure}[!htbp]\centering
+\includesvg[width=.94\linewidth]{06_matrices_confusion}
+\caption{Matrices de confusión con clases experimentales en filas y categorías predichas en
+columnas: (a) DT OOF; (b) RF OOF; (c) XGB OOF y (d) modelo preseleccionado en prueba reservada. El
+panel (d) utiliza una muestra distinta y no intervino en la
+selección.}\label{fig:matrices}\end{figure}
+
+Los errores presentan una estructura relevante: DT asignó seis de los 14 casos de cortante a
+flexión--cortante, RF asignó cinco y XGB cuatro. Se observa así que el problema principal no es
+únicamente reconocer la clase dominante, sino distinguir dos mecanismos estructurales con
+presencia de cortante. La selección debe leerse conjuntamente con la matriz y el tamaño de cada
+categoría; la misma puntuación global podría ocultar patrones de confusión materialmente
+distintos.
+
+\subsection{Estructura de las decisiones y contribución de características}
+Para examinar cómo cada algoritmo utiliza la información, la Figura~\ref{fig:fronteras} evalúa sus
+regiones en el mismo plano $L/H$--$\rho_l$, con las otras siete variables fijadas a las mismas
+medianas. DT produce particiones rectangulares asociadas a una secuencia de reglas, RF combina
+decisiones de múltiples árboles y XGB genera regiones mediante sucesivas correcciones. La
+geometría observada ayuda a entender diferencias funcionales de los estimadores, pero la cantidad
+o irregularidad de sus contornos no permite inferir una mejora en precisión. Las discrepancias
+entre regiones y puntos experimentales proyectados tampoco constituyen por sí mismas errores OOF,
+porque esos puntos no comparten necesariamente los valores fijados de las variables restantes.
+\begin{figure}[!htbp]\centering
+\includesvg[width=\linewidth]{23_fronteras_DT_RF_XGB}
+\caption{Comparación de regiones de decisión condicionadas del modelo multivariable: (a) Decision
+Tree, (b) Random Forest y (c) XGBoost. Los tres clasificadores utilizan las mismas nueve variables
+y se evalúan con idénticos intervalos en el plano $L/H$--$\rho_l$. Las otras siete características
+permanecen fijadas en las medianas del conjunto de entrenamiento. Los colores representan la
+categoría estimada, no una superficie de resistencia ni una frontera física de
+falla.}\label{fig:fronteras}\end{figure}
+
+Para identificar con mayor resolución la contribución del clasificador XGBoost, la
+Figura~\ref{fig:xgboost_detalle} presenta nuevamente su región de decisión junto a la confianza
+máxima de clasificación. A diferencia de una regresión múltiple lineal, XGBoost compone un
+conjunto secuencial de árboles y puede crear transiciones no lineales por tramos. En este corte,
+gran parte del dominio corresponde a flexión porque el modelo se evalúa con siete parámetros
+fijados en sus medianas; las franjas de flexión--cortante y cortante no desaparecen, sino que
+ocupan intervalos más reducidos de las dos variables representadas. La confianza graficada es la
+máxima probabilidad asignada por el estimador, no una medida empíricamente calibrada de seguridad
+estructural. Estas superficies no sustituyen la evaluación fuera de pliegue presentada en la
+sección anterior.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.98\linewidth]{07_frontera_xgboost_LH_rhol}
+\caption{Detalle del clasificador XGBoost ajustado con nueve variables. (a) Modos de falla
+predichos en el plano $L/H$--$\rho_l$ y observaciones experimentales proyectadas. (b) Máxima
+probabilidad predicha sobre el mismo dominio. Los siete predictores no representados se mantienen
+en sus medianas de entrenamiento; los contornos son condicionales y no deben interpretarse como
+límites normativos o físicos de falla.}\label{fig:xgboost_detalle}
+\end{figure}
+
+La Figura~\ref{fig:permutacion} aporta una segunda forma de comparación transversal. En ella, la
+importancia de cada parámetro corresponde a la caída de $F_1$ macro cuando se rompe aleatoriamente
+su correspondencia con la etiqueta, evaluada sobre pliegues que no participaron en el ajuste. El
+uso de un criterio común evita comparar directamente la reducción de impureza de DT y RF con la
+ganancia interna de XGB, que no son magnitudes equivalentes. En variables correlacionadas
+(Figura~\ref{fig:correlaciones}), una importancia pequeña no significa que el parámetro carezca de
+relación mecánica con la falla.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.96\linewidth]{24_importancia_permutacion_DT_RF_XGB}
+\caption{Importancia por permutación para los tres clasificadores en validación cruzada agrupada.
+La magnitud indica pérdida media de $F_1$ macro tras permutar cada variable; los intervalos
+visuales corresponden a una desviación entre pliegues.}\label{fig:permutacion}\end{figure}
+
+\subsection{Diagnósticos internos del modelo preseleccionado}
+Antes de consultar la prueba se examinaron dos diagnósticos internos calculados con las
+predicciones OOF de XGBoost. La Figura~\ref{fig:aprendizaje} muestra la pérdida logarítmica de
+ajuste y validación en los cuatro pliegues a medida que aumenta el número de árboles. Las curvas
+de validación dejan de mejorar después de un número moderado de iteraciones, lo que resulta
+coherente con la configuración fija de 160 estimadores y refuerza la advertencia sobre el tamaño
+de la muestra. No constituyen una búsqueda de hiperparámetros ni una demostración de convergencia
+óptima.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.88\linewidth]{16_curvas_aprendizaje_xgboost}
+\caption{Pérdida logarítmica multiclase media $\pm$ desviación entre pliegues durante el ajuste de
+XGBoost, en entrenamiento y validación fuera de pliegue. Las curvas son diagnósticos internos de los
+195 ensayos de entrenamiento.}\label{fig:aprendizaje}\end{figure}
+
+La Figura~\ref{fig:calibracion} compara la confianza máxima predicha con la fracción de aciertos en
+intervalos de las predicciones OOF. La desviación respecto de la diagonal indica que la confianza
+del modelo no puede tratarse como una probabilidad calibrada de falla. Este diagnóstico es
+descriptivo y emplea los mismos registros utilizados para ajustar el estimador; por tanto no
+sustituye una calibración externa con campañas independientes, de las que el estudio no dispone.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.72\linewidth]{13_diagnostico_calibracion}
+\caption{Diagnóstico interno de calibración de XGBoost sobre predicciones OOF: confianza media
+frente a fracción de aciertos por intervalo. El tamaño de cada intervalo se anota como $n$. No
+representa una validación probabilística externa.}\label{fig:calibracion}\end{figure}
+
+\FloatBarrier
+
+\subsection{Sensibilidad a la procedencia experimental y evaluación reservada}
+La validación por huella elimina el solapamiento de entradas idénticas, pero permite que
+experimentos de la misma campaña aparezcan en pliegues diferentes. Cuando se utilizaron los
+estudios experimentales como unidades de agrupación, los $F_1$ macro medios pasaron a
+\DTEstudioFone{} para DT, \RFEstudioFone{} para RF y \XGBEstudioFone{} para XGB. Los tres valores
+son inferiores a sus respectivas medias bajo agrupación por huella. La Figura~\ref{fig:estudios}
+representa ambos resultados y sus variaciones; como las particiones no coinciden, no se interpreta
+su diferencia como una estimación pareada del efecto del laboratorio.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.83\linewidth]{25_comparacion_por_estudio_DT_RF_XGB}
+\caption{Comparación de la validación cruzada agrupada por huella de entrada y por estudio
+experimental para DT, RF y XGB. Los puntos son medias de cuatro pliegues y las barras representan
+una desviación estándar.}\label{fig:estudios}\end{figure}
+
+La segunda validación señala una limitación de transferencia que afecta a las tres familias de
+árboles y que no puede resolverse mostrando mejores métricas sobre particiones con procedencia
+compartida. Las condiciones experimentales, los rangos de geometría, los materiales y los
+criterios de clasificación de cada campaña pueden diferir, sin que estos resultados permitan
+atribuir causalmente la caída a un único factor. La separación de campañas inéditas debe, por
+ello, formar parte de una validación externa futura.
+
+Después de seleccionar XGB exclusivamente con la validación por huella, se evaluó su estimador
+ajustado sobre los \TestN{} registros reservados. Obtuvo exactitud \TestAccuracy{}, $F_1$ macro
+\TestFone{} y MCC \TestMcc{}. Se reconocieron los 39 casos de flexión, cuatro de siete de
+flexión--cortante y dos de tres de cortante, para cuatro errores totales. Aunque la exactitud es
+elevada, la sensibilidad de cortante corresponde a una fracción $2/3$ y no permite afirmar una
+tasa de detección precisa para ensayos futuros. La Figura~\ref{fig:intervalos} presenta la
+incertidumbre aproximada de las sensibilidades observadas.
+\begin{table}[!htbp]\centering
+\caption{Evaluación del estimador preseleccionado sobre 49 ensayos reservados.}\label{tab:prueba}
+\input{../resultados/tablas/prueba_ganador.tex}
+\end{table}
+\begin{figure}[!htbp]\centering
+\includesvg[width=.79\linewidth]{17_intervalos_recall_prueba}
+\caption{Sensibilidad por modo de falla en la prueba reservada e intervalos aproximados de Wilson
+al 95\%. Se indican los numeradores y denominadores de cada clase; los intervalos son descriptivos
+y no sustituyen una validación externa.}\label{fig:intervalos}\end{figure}
+
+\subsection{Exploración de la interpretación física del modelo seleccionado}
+La última etapa examinó las predicciones de XGB sin cambiar la regla de selección. La
+Figura~\ref{fig:probabilidades} contiene tres superficies de probabilidad condicionadas a los
+mismos valores de referencia que las regiones anteriores. Estas superficies muestran cómo cambia
+la salida del clasificador al variar dos variables, pero no representan la probabilidad
+experimental de un mecanismo verificada fuera de la muestra ni implican que variar geométricamente
+una columna aislada produzca el mismo cambio de modo de falla.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.94\linewidth]{09_probabilidades_tres_clases}
+\caption{Probabilidad predicha de cada clase mediante XGB, en un corte bidimensional del modelo de
+nueve entradas con las demás variables fijadas a sus medianas de entrenamiento. La misma escala
+facilita contrastar los tres mecanismos; los valores no están calibrados para uso de
+diseño.}\label{fig:probabilidades}\end{figure}
+
+Como complemento, la Figura~\ref{fig:shap} descompone contribuciones predictivas mediante SHAP en
+el modelo preseleccionado. Su lectura permite establecer qué entradas influyen en las asignaciones
+del estimador y cómo varía esa atribución entre clases. Debe diferenciarse del análisis por
+permutación: este último mide una pérdida de rendimiento durante la validación de los tres
+modelos, mientras SHAP describe la atribución de puntajes de un modelo específico. No existe
+equivalencia directa entre ambas medidas, y ninguna demuestra causalidad del parámetro físico
+sobre el mecanismo de daño.
+\begin{figure}[!htbp]\centering
+\includesvg[width=.87\linewidth]{11_shap_importancia_global}
+\caption{Resumen de contribuciones SHAP del clasificador XGB seleccionado, desagregado por clase.
+Se representa atribución predictiva del modelo y no sensibilidad mecánica ni causalidad
+experimental.}\label{fig:shap}\end{figure}
+
+\section{Discusión}
+La comparación confirma que el algoritmo de mayor puntuación depende del objetivo de evaluación.
+DT, con reglas de partición explícitas, constituye una referencia interpretable, pero mostró el
+menor promedio de $F_1$ macro y dificultades al distinguir cortante de flexión--cortante. RF
+mejoró sustancialmente la exactitud y el MCC fuera de pliegue mediante agregación de árboles; su
+mayor reconocimiento de flexión explica una parte de esa ventaja global. XGB alcanzó el mayor
+$F_1$ macro y reconoció más casos de cortante, lo que justifica su selección según el criterio
+preestablecido. La diferencia entre RF y XGB, no obstante, es reducida respecto a la dispersión de
+los pliegues, por lo que estos resultados no sustentan una superioridad estadística universal.
+
+El cambio del orden de los modelos respecto del trabajo preliminar requiere una aclaración
+metodológica. En aquella versión se utilizaron cinco pliegues estratificados, SMOTE durante el
+ajuste y búsqueda de configuraciones, resultando seleccionado DT por $F_1$ macro. La presente
+comparación utiliza grupos de entradas idénticas, cuatro pliegues y configuraciones fijas con
+ponderación de clases; el mejor promedio corresponde a XGB. Las puntuaciones de ambas versiones no
+forman una comparación controlada de tratamientos. Para identificar qué decisión produce el cambio
+de clasificación sería necesario realizar ablaciones predefinidas en las que se modifique
+solamente el agrupamiento, el balanceo o la optimización mientras se mantienen constantes los
+demás componentes.
+
+La pérdida de rendimiento observada al separar estudios experimentales identifica un problema
+posiblemente más importante que la elección entre dos ensambles: la dependencia de la distribución
+de datos y de la procedencia de los ensayos. La muestra reservada dentro de PEER no equivale a una
+campaña externa inédita; además, versiones anteriores de este proyecto ya habían utilizado esa
+muestra para revisar resultados. Por ello, la prueba actual debe interpretarse como evidencia
+interna exploratoria, de valor confirmatorio limitado, y no como una certificación externa de
+generalización. Se requiere una colección independiente y suficiente de casos con falla por
+cortante para valorar la robustez de cualquier clasificador.
+
+La interpretabilidad no elimina esta limitación. Las regiones bidimensionales son cortes de
+clasificadores multivariados, no curvas de interacción estructural derivadas de equilibrio o
+compatibilidad. Las importancias por permutación y SHAP permiten identificar asociaciones
+explotadas por los estimadores, pero una variable con alta atribución no constituye una causa
+demostrada del modo de falla. El análisis mecánico de los cambios predictivos debe considerar las
+correlaciones entre geometría, resistencia, carga axial y cuantías, así como la posibilidad de
+combinaciones fuera del dominio de ensayos. En consecuencia, el sistema propuesto es útil para
+investigación y evaluación preliminar, no para sustituir cálculos de resistencia, verificación
+normativa o juicio ingenieril.
+
+La limitación principal del estudio radica en el escaso número de casos minoritarios,
+particularmente en la prueba final, junto con la utilización de hiperparámetros fijos, la ausencia
+de validación externa prospectiva y la falta de calibración independiente de probabilidades. Como
+desarrollos posteriores se recomiendan un análisis de ablación preespecificado de los protocolos,
+validación entre laboratorios no observados, intervalos de incertidumbre basados en nuevas
+campañas y contrastes con modelos de redes neuronales tabulares solo cuando la muestra permita
+evaluarlos sin sobreajuste.
+
+\section{Conclusiones}
+La comparación de DT, RF y XGB bajo una misma definición de predictores, partición y validación
+cruzada demuestra que el comportamiento de un clasificador de modos de falla no puede juzgarse
+mediante una puntuación única. XGB obtuvo el mayor $F_1$ macro promedio (\XGBCvFone{}), frente a
+RF (\RFCvFone{}) y DT (\DTCvFone{}); sin embargo, RF presentó el mayor MCC fuera de pliegue
+(\RFMcc{}). La discrepancia evidencia que la jerarquía de los modelos depende de la medida
+utilizada y de los tipos de error a los que asigna prioridad el análisis.
+
+El desglose por mecanismos muestra que la ventaja relativa de XGB estuvo asociada a una mayor
+identificación de casos de cortante durante la validación, mientras RF destacó por su elevada
+concordancia en flexión. La prueba reservada del estimador seleccionado mostró $F_1$ macro de
+\TestFone{}, pero su sensibilidad de cortante se basó en dos aciertos sobre tres observaciones.
+Esto impide generalizar la capacidad de detección de fallas frágiles y exige interpretar las
+métricas conjuntamente con su soporte experimental.
+
+La reducción del $F_1$ macro medio al agrupar por estudio experimental se observó en los tres
+clasificadores. Este hallazgo sitúa la transferencia entre campañas como un desafío fundamental,
+que no se resuelve aumentando la complejidad de las fronteras de decisión. La comparación
+reproducible de errores, regiones condicionadas e importancia de variables permite explicar el
+comportamiento aprendido, pero no proporciona una ley física universal ni una relación causal
+entre características de la columna y modo de falla.
+
+El aporte principal de la investigación es un procedimiento verificable que conecta elegibilidad,
+representación física, separación de observaciones dependientes, selección en validación,
+evaluación posterior e interpretación. Para respaldar una aplicación estructural se requieren
+ensayos adicionales, campañas externas independientes y evaluación explícita de incertidumbre y
+calibración. Hasta disponer de esa evidencia, los modelos deben utilizarse como herramientas de
+análisis experimental y apoyo a la investigación, no como sustitutos de la evaluación mecánica de
+columnas de concreto armado.
+
+\section*{Disponibilidad de datos y código}
+El archivo de PEER se conserva en \texttt{datos/original/datos.txt}. El repositorio acompañante
+incluye las reglas de elegibilidad, la configuración de variables y modelos, los identificadores
+de partición, las predicciones OOF, los estimadores y las figuras de este manuscrito. La ejecución
+está centralizada en \texttt{main.py}; las tablas numéricas se importan desde
+\texttt{resultados/tablas/}. La publicación de datos debe respetar los términos y la atribución de
+la fuente PEER.\par
+\noindent\textit{Preparación editorial.} La adscripción de autores, las declaraciones de
+contribución, financiación, conflicto de intereses y disponibilidad pública deberán completarse y
+verificarse antes de presentar el trabajo a una revista específica.
+
+\begin{thebibliography}{10}
+\bibitem{mega2023} Megalooikonomou, K.G.; Beligiannis, G.N. Random forests machine learning applied to PEER structural performance experimental columns database. \textit{Applied Sciences} \textbf{2023}, \textit{13}, 12821. \href{https://doi.org/10.3390/app132312821}{doi:10.3390/app132312821}.
+\bibitem{kim2024} Kim, S.; Hwang, H.; Oh, K.; Shin, J. A machine-learning-based failure mode classification model for reinforced concrete columns using simple structural information. \textit{Applied Sciences} \textbf{2024}, \textit{14}, 1243. \href{https://doi.org/10.3390/app14031243}{doi:10.3390/app14031243}.
+\bibitem{yu2023} Yu, B.; Cheng, H.; Yu, Z.; Li, B.; Zhang, Q. Physics-supervised ensemble learning model for predicting failure modes of reinforced concrete columns. \textit{Engineering Structures} \textbf{2023}, \textit{292}, 116560. \href{https://doi.org/10.1016/j.engstruct.2023.116560}{doi:10.1016/j.engstruct.2023.116560}.
+\bibitem{breiman2001} {\raggedright Breiman, L. Random Forests. \textit{Machine Learning} \textbf{2001}, \textit{45}, 5--32. \href{https://doi.org/10.1023/A:1010933404324}{doi:10.1023/A:1010933404324}.\par}
+\bibitem{chen2016} Chen, T.; Guestrin, C. XGBoost: A Scalable Tree Boosting System. In \textit{Proceedings of KDD}, 2016; pp. 785--794. \href{https://doi.org/10.1145/2939672.2939785}{doi:10.1145/2939672.2939785}.
+\bibitem{lundberg2017} Lundberg, S.M.; Lee, S.-I. A Unified Approach to Interpreting Model Predictions. \textit{Advances in Neural Information Processing Systems} \textbf{2017}, \textit{30}.
+\end{thebibliography}
+\end{document}

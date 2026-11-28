@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+resultados/articulo/*.aux
+resultados/articulo/*.log
+resultados/articulo/*.fls
+resultados/articulo/*.fdb_latexmk

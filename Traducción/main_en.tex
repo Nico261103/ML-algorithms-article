@@ -1,0 +1,319 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{svg}
+\usepackage{amsmath,amssymb,booktabs,graphicx,caption,placeins,float}
+\usepackage{hyperref,siunitx,array}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=blue}
+\captionsetup{font=footnotesize,labelfont=bf,justification=justified,aboveskip=3pt,belowskip=3pt}
+\svgpath{{../resultados/figuras/}}
+\graphicspath{{../resultados/figuras/}}
+\input{../resultados/tablas/indicadores_automaticos.tex}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{2em}
+\newcommand{\fc}{f'_c}
+\newcommand{\repo}{https://github.com/Nico261103/ML-algorithms-article}
+\newcommand{\orcid}[1]{\href{https://orcid.org/#1}{\texttt{#1}}}
+\title{\textbf{Machine Learning-Based Classification of Failure Modes in Rectangular Reinforced Concrete Columns}}
+\author{\scriptsize
+Clesner J. Regalado$^{1}$~\orcid{0009-0004-2521-0247}, %
+Guillermo M. Alcantara$^{1}$~\orcid{0009-0002-0221-6350}, %
+Nicolas S. Manco~\orcid{0000-0001-9915-9094}\\[2pt]
+\scriptsize Rick M. Delgadillo$^{1,\ast}$~\orcid{0000-0002-9763-1938}%
+}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Classifying the failure mechanism of reinforced concrete columns requires distinguishing flexure,
+flexure--shear interaction, and shear in imbalanced samples with dependent tests. We compare
+Decision Tree (DT), Random Forest (RF), and XGBoost (XGB) under a common protocol on 244 PEER tests
+(193/34/17), nine physical predictors, and a stratified 80/20 split
+(\TrainN{} training, \TestN{} test). Selection used macro $F_1$ in five stratified folds, with SMOTE
+inside each fold and 50 configurations per model evaluated with \texttt{GridSearchCV}, without
+consulting the test set. RF achieved \RFCvFone{}$\,{\pm}\,$\RFCvStd{}, XGB
+\XGBCvFone{}$\,{\pm}\,$\XGBCvStd{}, and DT \DTCvFone{}$\,{\pm}\,$\DTCvStd{}; RF also obtained the
+highest out-of-fold MCC (\RFMcc{} versus \XGBMcc{} for XGB and \DTMcc{} for DT). On the held-out test set, the selected
+model reached macro $F_1$ of \TestFone{} and MCC of \TestMcc{}, with \TestCorrectC{} correct
+predictions out of \TestNC{} shear cases. When grouped by experimental campaign, mean $F_1$ dropped to \DTEstudioFone{},
+\RFEstudioFone{}, and \XGBEstudioFone{} for DT, RF, and XGB. The confusion matrices and permutation
+importance show that differences among models depend on the metric and on data independence, with
+transfer between tests remaining the main limitation.
+\end{abstract}
+\noindent\textbf{Keywords:} reinforced concrete; shear failure; multiclass classification;
+Random Forest; XGBoost; stratified cross-validation.
+
+\section{Introduction}
+The failure mode of reinforced concrete columns conditions their seismic performance, especially
+when shear dominates and a brittle response occurs. Although empirical criteria exist to identify
+flexural, flexural--shear, and shear failures, they have limitations in representing the nonlinear
+interaction among structural variables. In this context, \cite{yu2022} developed an SVM-K model with
+feature selection on 270 tests, achieving an accuracy above 95 \%. \cite{ali2022} analyzed 311
+columns using neural networks, decision trees, and Naive Bayes, and demonstrated the importance of
+selecting input variables appropriately. \cite{yu2023b} combined SMOTE, Tomek Links, and Gradient
+Boosting Decision Tree to classify four failure modes in 423 tests with imbalanced classes.
+\cite{yu2023} proposed a physics-supervised ensemble learning model based on Extremely Randomized
+Trees. Using the PEER experimental database, \cite{mega2023} applied Random Forest and achieved
+accuracies of 94 \% for rectangular columns and 86 \% for circular columns. Similarly,
+\cite{kim2024} compared four algorithms on 330 tests and determined that Random Forest had the best
+average performance. \cite{gai2024} evaluated oversampling strategies, cost-sensitive learning, and
+model fusion, incorporating SHAP to interpret the predictions. \cite{li2025} developed a two-stage
+procedure that reached an accuracy of 94 \%, compared with 65 \% for direct classification.
+\cite{wen2025} analyzed 275 circular columns using AutoML, considering seven algorithms and forty
+configurations, and also used SHAP. Finally, \cite{mega2025} applied neural networks to PEER data
+and obtained accuracies of 94 \% and 95 \% for rectangular and circular columns, respectively.
+
+\paragraph{Question and contribution.} Does the apparent advantage of an ensemble hold when DT, RF,
+and XGB use identical variables, partitions, and evaluation, and when the least represented classes
+are taken into account? We establish a verifiable protocol that links test auditing, preprocessing
+confined to each fold, pre-test selection, error analysis by mechanism, and sensitivity to the
+experimental source. This study delineates which predictive information remains stable across
+partition changes and which depends on the experimental design.
+
+\section{Method}
+The PEER experimental database initially comprises 253 tests of rectangular reinforced concrete
+columns. The eligibility audit retains 244 records and excludes nine: six because of longitudinal
+splices and three because of missing steel yield strength. The failure mode is defined as the target
+variable, with three classes---flexure, shear, and flexural--shear---represented by 193, 17, and 34
+records, respectively. Nine predictors are used: $f'_c$, $L/H$, $P/(BHf'_c)$, $\rho_l$, $f_{yl,eq}$,
+$f_{yt}$, $\rho_{sh}$, $s/H$, and $B/H$. The data are divided with a stratified 80/20 split that
+assigns 195 observations to training and 49 to an independent test set, with \texttt{random\_state = 42}.
+The test split remains untouched during preprocessing, hyperparameter tuning, and training. In the
+training set, five-fold stratified cross-validation is applied; within each fold,
+\texttt{StandardScaler} is fitted only on the fitting data and SMOTE is then applied to that same
+subset (\texttt{sampling\_strategy = not majority}, \texttt{k\_neighbors = 5}, and
+\texttt{random\_state = 42}). Validation observations retain their original values and receive no
+synthetic data.
+
+Decision Tree, Random Forest, and XGBoost are trained and compared through a reproducible pipeline.
+\texttt{GridSearchCV} evaluates 50 configurations and performance is examined through accuracy,
+macro $F_1$, balanced accuracy, MCC, precision, and recall, both overall and per class, together with
+confusion matrices. The independent test set is reserved for final evaluation. Finally, SHAP is
+applied to the selected model to quantify the global and local importance of the variables, without
+retraining or incorporating synthetic data.
+
+The following subsections develop these steps and specify the variable definitions, the selection
+rule, and the complementary controls.
+
+\subsection{Data and predictors}
+The PEER experimental database initially comprises 253 tests of rectangular reinforced concrete
+columns. The eligibility audit retains 244 records and excludes nine: six because of longitudinal
+splices and three because of missing steel yield strength. The failure mode is defined as the target
+variable, with three classes: flexure (193), shear (17), and flexural--shear (34). Nine predictors
+are used: $f'_c$, $L/H$, $P/(BHf'_c)$, $\rho_l$, $f_{yl,eq}$, $f_{yt}$, $\rho_{sh}$, $s/H$ and $B/H$,
+with $f'_c$ and $f_y$ in MPa. The predictor vector is
+$\mathbf{x}=(\fc,L/H,\eta_P,\rho_l,f_{yl,eq},f_{yt},\rho_{sh},s/H,B/H)$. The normalizations used were
+\begin{equation}\label{eq:features}
+\eta_P=\frac{1000P}{BH\fc},\qquad \lambda=\frac{L}{H},\qquad \eta_s=\frac{s}{H},
+\end{equation}
+where $P$ is in kN and $B,H$ in mm. The equivalent longitudinal yield strength $f_{yl,eq}$ is an
+area-weighted value of the corner and intermediate bars according to the hypothesis implemented in
+the code, rather than a direct measurement of each bar. Furthermore, identifiers, damage comments,
+and any variable recorded in the data as a consequence of failure were excluded, so that the inputs
+exist before prediction.
+
+\subsection{Split and preprocessing}
+The 244 records are divided with a stratified 80/20 split, using \texttt{random\_state=42}, which
+assigns \TrainN{} observations to training and \TestN{} to an independent test set. The test split
+remains untouched during preprocessing, hyperparameter search, and training. Five-fold stratified
+cross-validation is applied to the training set. Within each fold, \texttt{StandardScaler} is fitted
+only on the fitting data and SMOTE is then applied to that same subset
+(\texttt{sampling\_strategy=not majority}, \texttt{k\_neighbors=5}, \texttt{random\_state=42}).
+Validation observations retain their original values and receive no synthetic data. A parallel
+check, with folds separated by experimental study, assesses sensitivity to the campaign without
+intervening in selection or consulting the test set.
+
+\subsection{Models, selection, and interpretation}
+Decision Tree, Random Forest, and XGBoost are trained and compared through a reproducible pipeline.
+\texttt{GridSearchCV} evaluates 50 configurations per model using macro $F_1$ as the selection
+criterion. Performance is examined through accuracy, macro $F_1$, balanced accuracy, MCC,
+precision, and recall, both overall and per class, together with confusion matrices. A
+majority-class baseline and an MLP are evaluated under the same splits as secondary controls; the
+contrast focuses on the three tree-based models. The independent test set is reserved for final
+evaluation.
+
+The selection criterion is the mean macro $F_1$ over the five folds,
+\begin{equation}\label{eq:f1}
+F_{1,\mathrm{macro}}=\frac{1}{3}\sum_{c\in\{F,FC,C\}}\frac{2P_cR_c}{P_c+R_c},
+\end{equation}
+with ties broken by MCC on OOF predictions, a rule decided before evaluating the held-out test set.
+It was complemented with accuracy, MCC, and per-class results. Permutation importance was estimated
+in each fold with three repeats, a comparable criterion across the three algorithms. SHAP
+attribution for the selected model complements this analysis.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.88\linewidth]{00_flujo_metodologico}
+\caption{Audit of 253 records, 244 eligible, stratified 80/20 split, \texttt{GridSearchCV} with 50
+configurations and SMOTE inside each fold, and single consultation of the test set. Study-wise
+validation is a parallel check that does not intervene in selection.}
+\label{fig:flujo}
+\end{figure}
+
+\section{Results}
+\subsection{Comparison in cross-validation}
+\begin{table}[htbp]\centering\small
+\caption{Internal comparison on the same 195 observations. SD: deviation between folds; OOF:
+out-of-fold predictions.}
+\label{tab:comparacion}
+\resizebox{\linewidth}{!}{\input{../resultados/tablas/comparacion_clasificadores.tex}}
+\end{table}
+The mean macro $F_1$ values were \DTCvFone{}$\,{\pm}\,$\DTCvStd{} (DT),
+\RFCvFone{}$\,{\pm}\,$\RFCvStd{} (RF), and \XGBCvFone{}$\,{\pm}\,$\XGBCvStd{} (XGB), where the
+deviation is between folds, not a confidence interval. According to the pre-established rule,
+\ModelWinner{} was selected. The differences among the three models are small relative to the
+dispersion across folds, so the ranking should be read with caution. The OOF MCC was \DTMcc{},
+\RFMcc{}, and \XGBMcc{} for DT, RF, and XGB, respectively, complementing the comparison with a
+metric less sensitive to class imbalance.
+
+\begin{figure}[H]\centering
+\includesvg[width=.94\linewidth]{21_comparativa_DT_RF_XGB}
+\caption{(a) Mean macro $F_1$ $\pm$ SD over five folds; (b) $F_1$ by mechanism computed from OOF
+predictions. Only the training set is used.}
+\label{fig:comparacion}
+\end{figure}
+
+\subsection{Errors by mechanism}
+\begin{figure}[H]\centering
+\includesvg[width=.62\linewidth]{06_matrices_confusion}
+\caption{OOF confusion matrices of (a) DT, (b) RF, and (c) XGB, and (d) of the selected model on the
+held-out test set, which did not intervene in selection.}
+\label{fig:matrices}
+\end{figure}
+In OOF, DT correctly classified \DTCorrectF{} of 154 flexural cases, \DTCorrectFC{} of 27
+flexural--shear cases, and \DTCorrectC{} of 14 shear cases; RF classified \RFCorrectF{},
+\RFCorrectFC{}, and \RFCorrectC{} correctly; and XGB classified \XGBCorrectF{}, \XGBCorrectFC{}, and
+\XGBCorrectC{}. The dominant confusion is assigning shear to flexural--shear (\DTCtoFC{},
+\RFCtoFC{}, and \XGBCtoFC{} cases, respectively). The problem is not only recognizing the majority
+class, but separating two mechanisms involving shear, so as not to produce the same overall score
+while hiding different failure patterns.
+
+\subsection{Contribution of the variables}
+\begin{figure}[H]\centering
+\includesvg[width=.78\linewidth]{24_importancia_permutacion_DT_RF_XGB}
+\caption{Permutation importance in stratified cross-validation: mean drop in macro $F_1$ when each
+variable is shuffled; bars show the deviation between folds.}
+\label{fig:permutacion}
+\end{figure}
+Permutation importance shows that the three classifiers do not use the information in the same way
+and that the drop in $F_1$ when a variable is disrupted is not equivalent to an isolated physical
+sensitivity: rather, the predictors are correlated, so a small importance may reflect redundancy.
+In the SHAP decomposition of the selected model, the largest contributions correspond to
+\ShapVarOne{} (\ShapPctOne{}), \ShapVarTwo{} (\ShapPctTwo{}), \ShapVarThree{} (\ShapPctThree{}),
+and \ShapVarFour{} (\ShapPctFour{}). These values describe predictive attributions of the estimator, not causal effects
+or derivatives of strength.
+
+\subsection{Transfer between campaigns and held-out test}
+\begin{figure}[H]\centering
+\includesvg[width=.86\linewidth]{25_comparacion_por_estudio_DT_RF_XGB}
+\caption{Mean macro $F_1$ in five stratified folds and in folds separated by experimental study.}
+\label{fig:estudios}
+\end{figure}
+When campaigns were separated, mean $F_1$ dropped to \DTEstudioFone{} (DT), \RFEstudioFone{} (RF),
+and \XGBEstudioFone{} (XGB), compared with \DTCvFone{}, \RFCvFone{}, and \XGBCvFone{} with
+stratified cross-validation. The partitions do not coincide, so the difference is not a paired
+estimate of the laboratory effect, but the drop is common to the three algorithms.
+
+\begin{table}[htbp]\centering\small
+\caption{Single evaluation of the pre-selected estimator on \TestN{} held-out tests.}
+\label{tab:prueba}
+\input{../resultados/tablas/prueba_ganador.tex}
+\end{table}
+After selecting \ModelWinner{} using only cross-validation, its estimator reached accuracy
+\TestAccuracy{}, macro $F_1$ \TestFone{}, and MCC \TestMcc{} on the test set: \TestCorrectF{} of
+\TestNF{} flexural cases, \TestCorrectFC{} of \TestNFC{} flexural--shear cases, and \TestCorrectC{}
+of \TestNC{} shear cases. Shear sensitivity was \TestCRecall{} (\TestCorrectC{} correct predictions
+out of \TestNC{} observations), so it does not support claiming a stable detection rate for future
+tests, due to the scarcity of minority cases.
+
+\section{Discussion}
+The model ranking depends on the evaluation objective. DT offers readable rules but failed more
+often on shear; RF improved accuracy and OOF MCC through aggregation and achieved the highest macro
+$F_1$, which justifies its selection under the fixed rule; DT and XGB were nearly tied in validation
+$F_1$, although DT outperformed XGB in OOF $F_1$. The differences are small relative to fold
+variability, so these results do not support universal statistical superiority. The ranking obtained is not directly
+comparable with that of previous studies using different partitions or balancing schemes; isolating
+the cause of a difference would require changing one component of the protocol at a time.
+
+The value of \RFCvFone{} should be read together with the fold dispersion of \RFCvStd{}. The mean
+is the highest in the comparison, but it is not stable: the model classifies nearly every test in
+some folds and returns to failing on the minority class in others. The main cause is the
+composition of the sample. RF correctly classified \RFCorrectF{} of 154 flexure cases and
+\RFCorrectFC{} of 27 flexural--shear cases, compared with \RFCorrectC{} of 14 shear cases.
+Averaging trees reduces variance but does not create information where examples are scarce. A high
+macro $F_1$ should therefore not be read as reliable detection of a brittle failure mode.
+
+The held-out test set supports this reading. RF correctly classified \TestCorrectF{} of \TestNF{}
+flexure cases and \TestCorrectFC{} of \TestNFC{} flexural--shear cases, but none of the \TestNC{}
+shear cases. The macro $F_1$ of \TestFone{} mainly reflects good performance on the dominant class.
+With only three shear cases, a sensitivity of \TestCRecall{} has a very wide interval and cannot
+estimate the real detection rate. This agrees with the difficulty reported by \cite{yu2023b} when
+working with imbalanced classes, and with the need to enlarge the database with shear failures
+raised by \cite{ali2022}.
+
+Comparison with the literature also requires caution. \cite{mega2023} applied random forests to the
+same database and \cite{mega2025} used neural networks with basic structural variables, but their
+splits and balancing criteria differ from ours. A performance difference cannot therefore be
+assigned to a particular algorithm without rerunning the experiments while changing one component
+at a time. What can be stated is that, under the common protocol, RF retained the advantage in MCC
+and macro $F_1$, whereas DT and XGB exchanged positions depending on the metric. This sensitivity
+to the criterion is part of the result, not an implementation detail.
+
+Selection and explanation should also be kept apart. SMOTE was applied inside each fold and the
+validation observations retained their original values, so the search did not introduce synthetic
+data into the measurement. SHAP was computed afterwards, on the selected model and without
+retraining. The global and local attributions describe how the estimator uses the nine inputs, but
+they do not replace a mechanical reading of failure. The three variables with the largest
+contribution, \ShapVarOne{}, \ShapVarTwo{} and \ShapVarThree{}, are consistent with the known
+influence of geometry and strength, although their order could change with another sample.
+
+The performance loss when separating studies is probably more relevant than the choice between
+ensembles. The held-out sample within PEER is not equivalent to an unseen external campaign, so it
+should be read as exploratory internal evidence, not as external certification. The two-dimensional
+decision regions are slices of nine-input classifiers, not interaction curves derived from
+equilibrium. Permutation and SHAP importances identify associations exploited by the model, but a
+variable with high attribution is not a demonstrated cause of damage.
+
+The main limitations are the small number of minority cases, uncertainty in the selected
+hyperparameters, the absence of prospective external validation, and the lack of independent
+calibration. Validation across
+unobserved laboratories and uncertainty estimated with new audits are recommended. The system is
+useful for preliminary assessment, so a larger amount of standardized data is needed to continue
+training and calibrating the models.
+
+\section{Conclusions}
+\begin{enumerate}
+\item With common predictors, split, and validation, RF maximized validation macro $F_1$
+(\RFCvFone{}) and achieved the highest MCC on OOF predictions (\RFMcc{}); DT and XGB changed order
+depending on whether validation or OOF $F_1$ was used.
+\item The breakdown by mechanism shows differences in shear detection among the algorithms. On the
+held-out test set, the selected model reached $F_1$ of \TestFone{}, with a shear sensitivity of
+\TestCRecall{} (\TestCorrectC{} of \TestNC{} cases), based on the small number of minority cases.
+\item Grouping by experimental study reduced the $F_1$ of all three models, which places transfer
+between campaigns as the main limitation. The proposed protocol supports experimental research but
+requires external tests and calibration before any code-based application.
+\end{enumerate}
+
+\section*{Data and code availability}
+The tests come from the PEER experimental database (\url{https://peer.berkeley.edu/}). The code,
+configuration, and models trained on the processed data are distributed at \url{\repo}. Use of the
+database must respect PEER's terms and attribution.
+
+\clearpage
+\begin{thebibliography}{10}
+\bibitem{ali2022} Ali, N.M.; Farouk, A.I.B.; Haruna, S.I.; Alanazi, H.; Adamu, M.; Ibrahim, Y.E. Feature selection approach for failure mode detection of reinforced concrete bridge columns. \textit{Case Studies in Construction Materials} \textbf{2022}, \textit{17}, Article e01383. \href{https://doi.org/10.1016/j.cscm.2022.e01383}{doi:10.1016/j.cscm.2022.e01383}.
+\bibitem{gai2024} Gai, T.; Yu, D.; Zeng, S.; Lin, J.C.-W. A multi-strategy fusion identification model for failure mode of reinforced concrete column. \textit{ISA Transactions} \textbf{2024}, \textit{148}, 374--386. \href{https://doi.org/10.1016/j.isatra.2024.03.018}{doi:10.1016/j.isatra.2024.03.018}.
+\bibitem{kim2024} Kim, S.; Hwang, H.; Oh, K.; Shin, J. A machine-learning-based failure mode classification model for reinforced concrete columns using simple structural information. \textit{Applied Sciences} \textbf{2024}, \textit{14}(3), Article 1243. \href{https://doi.org/10.3390/app14031243}{doi:10.3390/app14031243}.
+\bibitem{li2025} Li, R.-H.; Zhu, X.-Y.; Wei, S.; Li, H.-N. Probabilistic prediction model for failure mode of RC columns based on a two-stage method combining machine learning and Bayesian classifier. \textit{Structures} \textbf{2025}, \textit{74}, Article 108462. \href{https://doi.org/10.1016/j.istruc.2025.108462}{doi:10.1016/j.istruc.2025.108462}.
+\bibitem{mega2023} Megalooikonomou, K.G.; Beligiannis, G.N. Random forests machine learning applied to PEER structural performance experimental columns database. \textit{Applied Sciences} \textbf{2023}, \textit{13}(23), Article 12821. \href{https://doi.org/10.3390/app132312821}{doi:10.3390/app132312821}.
+\bibitem{mega2025} Megalooikonomou, K.G.; Beligiannis, G.N. Application of supervised neural networks to classify failure modes in reinforced concrete columns using basic structural data. \textit{Applied Sciences} \textbf{2025}, \textit{15}(18), Article 10175. \href{https://doi.org/10.3390/app151810175}{doi:10.3390/app151810175}.
+\bibitem{wen2025} Wen, Y.; Zhou, S.; Cai, G.; He, Z.; Si Larbi, A. Comprehensive assessment of failure mode and shear capacity of reinforced concrete circular columns based on data-driven machine learning methods. \textit{Engineering Applications of Artificial Intelligence} \textbf{2025}, \textit{150}, Article 110603. \href{https://doi.org/10.1016/j.engappai.2025.110603}{doi:10.1016/j.engappai.2025.110603}.
+\bibitem{yu2023} Yu, B.; Cheng, H.; Yu, Z.; Li, B.; Zhang, Q. Physics-supervised ensemble learning model for predicting failure modes of reinforced concrete columns. \textit{Engineering Structures} \textbf{2023}, \textit{292}, Article 116560. \href{https://doi.org/10.1016/j.engstruct.2023.116560}{doi:10.1016/j.engstruct.2023.116560}.
+\bibitem{yu2023b} Yu, B.; Xie, L.; Yu, Z.; Cheng, H. Classification method for failure modes of RC columns based on class-imbalanced datasets. \textit{Structures} \textbf{2023}, \textit{48}, 694--705. \href{https://doi.org/10.1016/j.istruc.2022.12.063}{doi:10.1016/j.istruc.2022.12.063}.
+\bibitem{yu2022} Yu, B.; Yu, Z.; Li, Q.; Li, B. Classification method for failure modes of RC columns based on key characteristic parameters. \textit{Structural Engineering and Mechanics} \textbf{2022}, \textit{84}(1), 1--16. \href{https://doi.org/10.12989/sem.2022.84.1.001}{doi:10.12989/sem.2022.84.1.001}.
+\end{thebibliography}
+\end{document}

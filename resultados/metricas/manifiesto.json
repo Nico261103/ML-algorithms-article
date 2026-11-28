@@ -1,0 +1,42 @@
+{
+  "n_original": 253,
+  "n_elegible": 244,
+  "n_train": 195,
+  "n_test": 49,
+  "clases_entrenamiento": {
+    "Flexión": 154,
+    "Flexión-cortante": 27,
+    "Cortante": 14
+  },
+  "clases_prueba": {
+    "Flexión": 39,
+    "Flexión-cortante": 7,
+    "Cortante": 3
+  },
+  "division": "estratificada 80/20",
+  "semilla": 42,
+  "fold_prueba": null,
+  "pliegues_cv": 5,
+  "smote": {
+    "sampling_strategy": "not majority",
+    "k_neighbors": 5,
+    "random_state": 42
+  },
+  "configuraciones_por_modelo": 50,
+  "modelo_seleccionado": "random_forest",
+  "regla": "F1 macro promedio CV; desempate MCC OOF",
+  "test_empleado_en_seleccion": false,
+  "test_es_validacion_externa": false,
+  "variables": [
+    "fc_mpa",
+    "esbeltez_L_H",
+    "carga_axial_norm",
+    "rho_longitudinal",
+    "fy_long_mpa",
+    "fy_trans_mpa",
+    "rho_transversal",
+    "espaciamiento_s_H",
+    "relacion_B_H"
+  ],
+  "python": "3.10.0"
+}

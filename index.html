@@ -1,0 +1,1067 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<title>Neural Project Graph</title>
+
+<style>
+
+html,
+body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    background:
+        radial-gradient(
+            circle at center,
+            #071520 0%,
+            #02090f 48%,
+            #000205 100%
+        );
+}
+
+#scene {
+    position: fixed;
+    inset: 0;
+}
+
+canvas {
+    display: block;
+}
+
+#tooltip {
+    position: fixed;
+    display: none;
+
+    pointer-events: none;
+
+    padding: 8px 11px;
+
+    border:
+        1px solid
+        rgba(70, 235, 255, 0.36);
+
+    border-radius: 6px;
+
+    background:
+        rgba(1, 11, 18, 0.92);
+
+    color: #dffcff;
+
+    font-family:
+        Consolas,
+        monospace;
+
+    font-size: 11px;
+
+    line-height: 1.45;
+
+    box-shadow:
+        0 0 18px
+        rgba(0, 210, 255, 0.10);
+
+    backdrop-filter:
+        blur(8px);
+
+    z-index: 20;
+}
+
+#tooltip strong {
+    color: #72f5ff;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="scene"></div>
+
+<div id="tooltip"></div>
+
+<script type="module">
+
+const THREE =
+    await import(
+        "https://cdn.jsdelivr.net/npm/three@0.180.0/+esm"
+    );
+
+const orbitModule =
+    await import(
+        "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/controls/OrbitControls.js/+esm"
+    );
+
+const OrbitControls =
+    orbitModule.OrbitControls;
+
+const graphData =
+    {"nodes": [{"id": ".gitignore", "name": ".gitignore", "type": "file", "depth": 0, "x": 8.0, "y": 0.0, "z": 0.0, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "APUNTES.md", "name": "APUNTES.md", "type": "file", "depth": 0, "x": 6.9282, "y": 4.0, "z": 1.73205, "color": "#9acfe0", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "configuracion.yaml", "name": "configuracion.yaml", "type": "file", "depth": 0, "x": -4.0, "y": 6.9282, "z": -1.73205, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "grafo.py", "name": "grafo.py", "type": "file", "depth": 0, "x": -8.0, "y": 0.0, "z": -0.0, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "index.html", "name": "index.html", "type": "file", "depth": 0, "x": -6.9282, "y": -4.0, "z": 1.73205, "color": "#5de4ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "main.py", "name": "main.py", "type": "file", "depth": 0, "x": -4.0, "y": -6.9282, "z": 1.73205, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "requirements.txt", "name": "requirements.txt", "type": "file", "depth": 0, "x": -0.0, "y": -8.0, "z": 0.0, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training", "name": "Training", "type": "folder", "depth": 0, "x": 4.0, "y": 6.9282, "z": 1.73205, "color": "#48eeff", "size": 1.25, "labelSize": 26, "showLabel": true}, {"id": "Training/decision_tree.py", "name": "decision_tree.py", "type": "file", "depth": 1, "x": 5.16984, "y": 6.9282, "z": 3.07562, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/dummy.py", "name": "dummy.py", "type": "file", "depth": 1, "x": 2.61912, "y": 8.1932, "z": 2.62777, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/mlp.py", "name": "mlp.py", "type": "file", "depth": 1, "x": 4.16816, "y": 5.01214, "z": 2.17991, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/random_forest.py", "name": "random_forest.py", "type": "file", "depth": 1, "x": 2.07362, "y": 6.58745, "z": 1.28419, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/xgboost.py", "name": "xgboost.py", "type": "file", "depth": 1, "x": 3.70957, "y": 8.00859, "z": 0.38848, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/modelos", "name": "modelos", "type": "folder", "depth": 1, "x": 6.20919, "y": 9.8097, "z": 1.73205, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "Training/modelos/decision_tree.joblib", "name": "decision_tree.joblib", "type": "file", "depth": 2, "x": 7.1712, "y": 9.8097, "z": 3.03143, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/modelos/dummy.joblib", "name": "dummy.joblib", "type": "file", "depth": 2, "x": 5.10048, "y": 10.82537, "z": 2.66018, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/modelos/mlp.joblib", "name": "mlp.joblib", "type": "file", "depth": 2, "x": 6.3627, "y": 8.06057, "z": 2.28893, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/modelos/modelo_seleccionado.joblib", "name": "modelo_seleccionado.joblib", "type": "file", "depth": 2, "x": 7.44259, "y": 11.41845, "z": 1.91768, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/modelos/random_forest.joblib", "name": "random_forest.joblib", "type": "file", "depth": 2, "x": 4.30036, "y": 9.47206, "z": 1.54643, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/modelos/xgboost.joblib", "name": "xgboost.joblib", "type": "file", "depth": 2, "x": 7.80131, "y": 8.79692, "z": 1.17518, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/modelos/xgboost_entrenamiento.joblib", "name": "xgboost_entrenamiento.joblib", "type": "file", "depth": 2, "x": 5.80923, "y": 11.29754, "z": 0.80393, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/modelos/xgboost_para_figuras.joblib", "name": "xgboost_para_figuras.joblib", "type": "file", "depth": 2, "x": 5.75415, "y": 8.93356, "z": 0.43268, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/reportes", "name": "reportes", "type": "folder", "depth": 1, "x": 6.95353, "y": 5.04941, "z": 0.00919, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "Training/reportes/decision_tree.json", "name": "decision_tree.json", "type": "file", "depth": 2, "x": 8.03736, "y": 5.04941, "z": 1.19719, "color": "#5fffd2", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/reportes/dummy.json", "name": "dummy.json", "type": "file", "depth": 2, "x": 5.70438, "y": 6.19373, "z": 0.60319, "color": "#5fffd2", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/reportes/mlp.json", "name": "mlp.json", "type": "file", "depth": 2, "x": 7.11488, "y": 3.2109, "z": 0.00919, "color": "#5fffd2", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/reportes/random_forest.json", "name": "random_forest.json", "type": "file", "depth": 2, "x": 8.09819, "y": 6.54243, "z": -0.58481, "color": "#5fffd2", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "Training/reportes/xgboost.json", "name": "xgboost.json", "type": "file", "depth": 2, "x": 5.83581, "y": 4.8517, "z": -1.17881, "color": "#5fffd2", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo", "name": "articulo", "type": "folder", "depth": 0, "x": 0.0, "y": 8.0, "z": 0.0, "color": "#48eeff", "size": 1.25, "labelSize": 26, "showLabel": true}, {"id": "articulo/main.tex", "name": "main.tex", "type": "file", "depth": 1, "x": 1.69678, "y": 8.0, "z": 1.045, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/referencias.bib", "name": "referencias.bib", "type": "file", "depth": 1, "x": -1.40114, "y": 9.28356, "z": 0.0, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape", "name": "svg-inkscape", "type": "folder", "depth": 1, "x": 0.2824, "y": 4.78224, "z": -2.01, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "articulo/svg-inkscape/01_distribucion_clases_svg-tex.pdf", "name": "01_distribucion_clases_svg-tex.pdf", "type": "file", "depth": 2, "x": 0.82832, "y": 4.78224, "z": -0.57804, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/01_distribucion_clases_svg-tex.pdf_tex", "name": "01_distribucion_clases_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": -0.38249, "y": 5.39133, "z": -0.68411, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/02_distribuciones_fisicas_svg-tex.pdf", "name": "02_distribuciones_fisicas_svg-tex.pdf", "type": "file", "depth": 2, "x": 0.38651, "y": 3.59592, "z": -0.79018, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/02_distribuciones_fisicas_svg-tex.pdf_tex", "name": "02_distribuciones_fisicas_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 1.08331, "y": 5.82689, "z": -0.89625, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/03_correlaciones_svg-tex.pdf", "name": "03_correlaciones_svg-tex.pdf", "type": "file", "depth": 2, "x": -1.23445, "y": 4.51393, "z": -1.00232, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/03_correlaciones_svg-tex.pdf_tex", "name": "03_correlaciones_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 1.48474, "y": 4.01741, "z": -1.10839, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/06_matrices_confusion_svg-tex.pdf", "name": "06_matrices_confusion_svg-tex.pdf", "type": "file", "depth": 2, "x": -0.12927, "y": 6.31361, "z": -1.21446, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/06_matrices_confusion_svg-tex.pdf_tex", "name": "06_matrices_confusion_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": -0.55051, "y": 3.17852, "z": -1.32054, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/07_frontera_xgboost_LH_rhol_svg-tex.pdf", "name": "07_frontera_xgboost_LH_rhol_svg-tex.pdf", "type": "file", "depth": 2, "x": 2.02495, "y": 5.41862, "z": -1.42661, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/07_frontera_xgboost_LH_rhol_svg-tex.pdf_tex", "name": "07_frontera_xgboost_LH_rhol_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": -1.2904, "y": 5.43146, "z": -1.53268, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/09_probabilidades_tres_clases_svg-tex.pdf", "name": "09_probabilidades_tres_clases_svg-tex.pdf", "type": "file", "depth": 2, "x": 1.09348, "y": 3.049, "z": -1.63875, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/09_probabilidades_tres_clases_svg-tex.pdf_tex", "name": "09_probabilidades_tres_clases_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 0.89531, "y": 6.7363, "z": -1.74482, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/11_shap_importancia_global_svg-tex.pdf", "name": "11_shap_importancia_global_svg-tex.pdf", "type": "file", "depth": 2, "x": -1.32312, "y": 3.85181, "z": -1.85089, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/11_shap_importancia_global_svg-tex.pdf_tex", "name": "11_shap_importancia_global_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 2.31638, "y": 4.33507, "z": -1.95696, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/13_diagnostico_calibracion_svg-tex.pdf", "name": "13_diagnostico_calibracion_svg-tex.pdf", "type": "file", "depth": 2, "x": -0.93063, "y": 6.50764, "z": -2.06304, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/13_diagnostico_calibracion_svg-tex.pdf_tex", "name": "13_diagnostico_calibracion_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 0.00659, "y": 2.65389, "z": -2.16911, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/16_curvas_aprendizaje_xgboost_svg-tex.pdf", "name": "16_curvas_aprendizaje_xgboost_svg-tex.pdf", "type": "file", "depth": 2, "x": 1.73632, "y": 6.0076, "z": -2.27518, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/16_curvas_aprendizaje_xgboost_svg-tex.pdf_tex", "name": "16_curvas_aprendizaje_xgboost_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": -1.71634, "y": 4.86489, "z": -2.38125, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/17_intervalos_recall_prueba_svg-tex.pdf", "name": "17_intervalos_recall_prueba_svg-tex.pdf", "type": "file", "depth": 2, "x": 1.50457, "y": 3.56601, "z": -2.48732, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/17_intervalos_recall_prueba_svg-tex.pdf_tex", "name": "17_intervalos_recall_prueba_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 0.19556, "y": 6.66011, "z": -2.59339, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/21_comparativa_DT_RF_XGB_svg-tex.pdf", "name": "21_comparativa_DT_RF_XGB_svg-tex.pdf", "type": "file", "depth": 2, "x": -0.73661, "y": 3.56112, "z": -2.69946, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/21_comparativa_DT_RF_XGB_svg-tex.pdf_tex", "name": "21_comparativa_DT_RF_XGB_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 1.94229, "y": 5.00557, "z": -2.80554, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/23_fronteras_DT_RF_XGB_svg-tex.pdf", "name": "23_fronteras_DT_RF_XGB_svg-tex.pdf", "type": "file", "depth": 2, "x": -1.00696, "y": 5.67934, "z": -2.91161, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/23_fronteras_DT_RF_XGB_svg-tex.pdf_tex", "name": "23_fronteras_DT_RF_XGB_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 0.58455, "y": 3.43915, "z": -3.01768, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/24_importancia_permutacion_DT_RF_XGB_svg-tex.pdf", "name": "24_importancia_permutacion_DT_RF_XGB_svg-tex.pdf", "type": "file", "depth": 2, "x": 0.89011, "y": 5.84278, "z": -3.12375, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/24_importancia_permutacion_DT_RF_XGB_svg-tex.pdf_tex", "name": "24_importancia_permutacion_DT_RF_XGB_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": -0.74922, "y": 4.45312, "z": -3.22982, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/25_comparacion_por_estudio_DT_RF_XGB_svg-tex.pdf", "name": "25_comparacion_por_estudio_DT_RF_XGB_svg-tex.pdf", "type": "file", "depth": 2, "x": 1.12418, "y": 4.39331, "z": -3.33589, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "articulo/svg-inkscape/25_comparacion_por_estudio_DT_RF_XGB_svg-tex.pdf_tex", "name": "25_comparacion_por_estudio_DT_RF_XGB_svg-tex.pdf_tex", "type": "file", "depth": 2, "x": 0.06464, "y": 5.30255, "z": -3.44196, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "datos", "name": "datos", "type": "folder", "depth": 0, "x": -6.9282, "y": 4.0, "z": -1.73205, "color": "#48eeff", "size": 1.25, "labelSize": 26, "showLabel": true}, {"id": "datos/original", "name": "original", "type": "folder", "depth": 1, "x": -2.62002, "y": 4.0, "z": -1.73205, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "datos/original/datos.txt", "name": "datos.txt", "type": "file", "depth": 2, "x": -0.51551, "y": 4.0, "z": -1.73205, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados", "name": "resultados", "type": "folder", "depth": 0, "x": 4.0, "y": -6.9282, "z": -1.73205, "color": "#48eeff", "size": 1.25, "labelSize": 26, "showLabel": true}, {"id": "resultados/articulo", "name": "articulo", "type": "folder", "depth": 1, "x": 6.41052, "y": -6.9282, "z": 0.78045, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "resultados/articulo/main.aux", "name": "main.aux", "type": "file", "depth": 2, "x": 7.55069, "y": -6.9282, "z": 2.01795, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/articulo/main.fdb_latexmk", "name": "main.fdb_latexmk", "type": "file", "depth": 2, "x": 5.25306, "y": -5.86787, "z": 1.52295, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/articulo/main.fls", "name": "main.fls", "type": "file", "depth": 2, "x": 6.58694, "y": -8.93835, "z": 1.02795, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/articulo/main.log", "name": "main.log", "type": "file", "depth": 2, "x": 7.70485, "y": -5.23999, "z": 0.53295, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/articulo/main.out", "name": "main.out", "type": "file", "depth": 2, "x": 4.73411, "y": -7.22474, "z": 0.03795, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/articulo/main.pdf", "name": "main.pdf", "type": "file", "depth": 2, "x": 7.38128, "y": -7.54572, "z": -0.45705, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras", "name": "figuras", "type": "folder", "depth": 1, "x": 1.37809, "y": -4.52632, "z": -0.22455, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "resultados/figuras/00_flujo_metodologico.pdf", "name": "00_flujo_metodologico.pdf", "type": "file", "depth": 2, "x": 1.96356, "y": -4.52632, "z": 1.20545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/00_flujo_metodologico.svg", "name": "00_flujo_metodologico.svg", "type": "file", "depth": 2, "x": 0.6471, "y": -3.85667, "z": 1.09545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/01_distribucion_clases.svg", "name": "01_distribucion_clases.svg", "type": "file", "depth": 2, "x": 1.4699, "y": -5.57237, "z": 0.98545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/02_distribuciones_fisicas.svg", "name": "02_distribuciones_fisicas.svg", "type": "file", "depth": 2, "x": 2.18302, "y": -3.47644, "z": 0.87545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/03_correlaciones.svg", "name": "03_correlaciones.svg", "type": "file", "depth": 2, "x": -0.21757, "y": -4.80857, "z": 0.76545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/04_datos_entrenamiento_prueba.svg", "name": "04_datos_entrenamiento_prueba.svg", "type": "file", "depth": 2, "x": 2.66925, "y": -5.34765, "z": 0.65545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/05_modelos_validacion_cruzada.svg", "name": "05_modelos_validacion_cruzada.svg", "type": "file", "depth": 2, "x": 0.97655, "y": -3.0326, "z": 0.54545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/06_matrices_confusion.svg", "name": "06_matrices_confusion.svg", "type": "file", "depth": 2, "x": 0.62205, "y": -5.98204, "z": 0.43545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/07_frontera_xgboost_LH_rhol.svg", "name": "07_frontera_xgboost_LH_rhol.svg", "type": "file", "depth": 2, "x": 3.05814, "y": -3.91277, "z": 0.32545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/08_frontera_xgboost_LH_sH.svg", "name": "08_frontera_xgboost_LH_sH.svg", "type": "file", "depth": 2, "x": -0.42394, "y": -3.78247, "z": 0.21545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/09_probabilidades_tres_clases.svg", "name": "09_probabilidades_tres_clases.svg", "type": "file", "depth": 2, "x": 2.16612, "y": -6.2103, "z": 0.10545, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/10_dependencia_parcial.svg", "name": "10_dependencia_parcial.svg", "type": "file", "depth": 2, "x": 1.93305, "y": -2.75704, "z": -0.00455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/11_shap_importancia_global.svg", "name": "11_shap_importancia_global.svg", "type": "file", "depth": 2, "x": -0.27729, "y": -5.48565, "z": -0.11455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/12_shap_dependencias.svg", "name": "12_shap_dependencias.svg", "type": "file", "depth": 2, "x": 3.40361, "y": -4.97163, "z": -0.22455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/13_diagnostico_calibracion.svg", "name": "13_diagnostico_calibracion.svg", "type": "file", "depth": 2, "x": 0.23478, "y": -2.90008, "z": -0.33455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/14_errores_xgboost_oof.svg", "name": "14_errores_xgboost_oof.svg", "type": "file", "depth": 2, "x": 1.14602, "y": -6.31726, "z": -0.44455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/15_fronteras_auxiliares_2D.svg", "name": "15_fronteras_auxiliares_2D.svg", "type": "file", "depth": 2, "x": 2.8786, "y": -3.2617, "z": -0.55455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/16_curvas_aprendizaje_xgboost.svg", "name": "16_curvas_aprendizaje_xgboost.svg", "type": "file", "depth": 2, "x": -0.6969, "y": -4.44052, "z": -0.66455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/17_intervalos_recall_prueba.svg", "name": "17_intervalos_recall_prueba.svg", "type": "file", "depth": 2, "x": 2.79656, "y": -5.93788, "z": -0.77455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/18_sensibilidad_grupos_estudio.svg", "name": "18_sensibilidad_grupos_estudio.svg", "type": "file", "depth": 2, "x": 1.29095, "y": -2.64165, "z": -0.88455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/19_categorizacion_real_predicha_xgboost_CV.svg", "name": "19_categorizacion_real_predicha_xgboost_CV.svg", "type": "file", "depth": 2, "x": 0.38895, "y": -5.71165, "z": -0.99455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/20_escenarios_carga_axial_xgboost.svg", "name": "20_escenarios_carga_axial_xgboost.svg", "type": "file", "depth": 2, "x": 2.96378, "y": -4.31297, "z": -1.10455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/21_comparativa_DT_RF_XGB.svg", "name": "21_comparativa_DT_RF_XGB.svg", "type": "file", "depth": 2, "x": 0.20533, "y": -3.71035, "z": -1.21455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/22_acuerdo_RF_XGBoost_OOF.svg", "name": "22_acuerdo_RF_XGBoost_OOF.svg", "type": "file", "depth": 2, "x": 1.683, "y": -5.88164, "z": -1.32455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/23_fronteras_DT_RF_XGB.svg", "name": "23_fronteras_DT_RF_XGB.svg", "type": "file", "depth": 2, "x": 1.96653, "y": -3.49943, "z": -1.43455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/24_importancia_permutacion_DT_RF_XGB.svg", "name": "24_importancia_permutacion_DT_RF_XGB.svg", "type": "file", "depth": 2, "x": 0.58133, "y": -4.78051, "z": -1.54455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/figuras/25_comparacion_por_estudio_DT_RF_XGB.svg", "name": "25_comparacion_por_estudio_DT_RF_XGB.svg", "type": "file", "depth": 2, "x": 1.8503, "y": -4.74449, "z": -1.65455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas", "name": "metricas", "type": "folder", "depth": 1, "x": 4.34828, "y": -10.89673, "z": -1.22955, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "resultados/metricas/auditoria.json", "name": "auditoria.json", "type": "file", "depth": 2, "x": 5.02488, "y": -10.89673, "z": 0.1681, "color": "#5fffd2", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/casos_ambiguos.csv", "name": "casos_ambiguos.csv", "type": "file", "depth": 2, "x": 3.52211, "y": -10.13988, "z": -0.00661, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/comparacion_modelos.csv", "name": "comparacion_modelos.csv", "type": "file", "depth": 2, "x": 4.45897, "y": -12.15787, "z": -0.18132, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/comparacion_por_estudio.csv", "name": "comparacion_por_estudio.csv", "type": "file", "depth": 2, "x": 5.41492, "y": -9.50549, "z": -0.35602, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/importancia_permutacion_resumen.csv", "name": "importancia_permutacion_resumen.csv", "type": "file", "depth": 2, "x": 2.54515, "y": -11.21568, "z": -0.53073, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/intervalos_recall_prueba.csv", "name": "intervalos_recall_prueba.csv", "type": "file", "depth": 2, "x": 5.91569, "y": -11.89378, "z": -0.70543, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/manifiesto.json", "name": "manifiesto.json", "type": "file", "depth": 2, "x": 3.88131, "y": -9.15959, "z": -0.88014, "color": "#5fffd2", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/matriz_confusion_prueba.csv", "name": "matriz_confusion_prueba.csv", "type": "file", "depth": 2, "x": 3.44797, "y": -12.63022, "z": -1.05484, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/orden_shap.csv", "name": "orden_shap.csv", "type": "file", "depth": 2, "x": 6.27352, "y": -10.19363, "z": -1.22955, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/permutacion_validacion.csv", "name": "permutacion_validacion.csv", "type": "file", "depth": 2, "x": 2.59652, "y": -10.17362, "z": -1.40426, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/predicciones_prueba.csv", "name": "predicciones_prueba.csv", "type": "file", "depth": 2, "x": 5.13573, "y": -12.57946, "z": -1.57896, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/predicciones_validacion.csv", "name": "predicciones_validacion.csv", "type": "file", "depth": 2, "x": 4.94898, "y": -8.98162, "z": -1.75367, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/prueba_modelo_seleccionado.csv", "name": "prueba_modelo_seleccionado.csv", "type": "file", "depth": 2, "x": 2.90832, "y": -11.73122, "z": -1.92837, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/sensibilidad_estudios_resumen.json", "name": "sensibilidad_estudios_resumen.json", "type": "file", "depth": 2, "x": 5.91951, "y": -11.24216, "z": -2.10308, "color": "#5fffd2", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/sensibilidad_xgboost_por_estudio.csv", "name": "sensibilidad_xgboost_por_estudio.csv", "type": "file", "depth": 2, "x": 3.46779, "y": -9.64432, "z": -2.27779, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/shap_importancias.csv", "name": "shap_importancias.csv", "type": "file", "depth": 2, "x": 4.21827, "y": -11.90007, "z": -2.45249, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/metricas/validacion_pliegues.csv", "name": "validacion_pliegues.csv", "type": "file", "depth": 2, "x": 4.86279, "y": -10.4631, "z": -2.6272, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/modelos", "name": "modelos", "type": "folder", "depth": 1, "x": 6.36763, "y": -3.84005, "z": -2.23455, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "resultados/modelos/decision_tree_entrenamiento.joblib", "name": "decision_tree_entrenamiento.joblib", "type": "file", "depth": 2, "x": 7.62836, "y": -3.84005, "z": -1.04655, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/modelos/modelo_seleccionado.joblib", "name": "modelo_seleccionado.joblib", "type": "file", "depth": 2, "x": 5.11237, "y": -2.69013, "z": -1.64055, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/modelos/random_forest_entrenamiento.joblib", "name": "random_forest_entrenamiento.joblib", "type": "file", "depth": 2, "x": 6.55609, "y": -5.9875, "z": -2.23455, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/modelos/xgboost_entrenamiento.joblib", "name": "xgboost_entrenamiento.joblib", "type": "file", "depth": 2, "x": 7.48488, "y": -2.3828, "z": -2.82855, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/modelos/xgboost_para_figuras.joblib", "name": "xgboost_para_figuras.joblib", "type": "file", "depth": 2, "x": 5.207, "y": -4.04535, "z": -3.42255, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/procesados", "name": "procesados", "type": "folder", "depth": 1, "x": 0.55996, "y": -7.5367, "z": -3.23955, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "resultados/procesados/auditoria_253.csv", "name": "auditoria_253.csv", "type": "file", "depth": 2, "x": 1.97837, "y": -7.5367, "z": -2.24955, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/procesados/muestra_modelado.csv", "name": "muestra_modelado.csv", "type": "file", "depth": 2, "x": -0.87305, "y": -6.22394, "z": -3.23955, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/procesados/particion.csv", "name": "particion.csv", "type": "file", "depth": 2, "x": 0.68563, "y": -8.96859, "z": -4.22955, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/tablas", "name": "tablas", "type": "folder", "depth": 1, "x": 5.80832, "y": -8.07851, "z": -4.24455, "color": "#48eeff", "size": 0.95, "labelSize": 20, "showLabel": true}, {"id": "resultados/tablas/comparacion_clasificadores.tex", "name": "comparacion_clasificadores.tex", "type": "file", "depth": 2, "x": 6.84073, "y": -8.07851, "z": -2.94518, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/tablas/comparacion_cv.tex", "name": "comparacion_cv.tex", "type": "file", "depth": 2, "x": 4.76982, "y": -7.12716, "z": -3.31643, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/tablas/comparacion_por_estudio.tex", "name": "comparacion_por_estudio.tex", "type": "file", "depth": 2, "x": 5.96726, "y": -9.8896, "z": -3.68768, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/tablas/distribucion_particiones.tex", "name": "distribucion_particiones.tex", "type": "file", "depth": 2, "x": 6.88713, "y": -6.67138, "z": -4.05893, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/tablas/f1_pliegues_tres_modelos.tex", "name": "f1_pliegues_tres_modelos.tex", "type": "file", "depth": 2, "x": 3.79327, "y": -8.43494, "z": -4.43018, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/tablas/indicadores_automaticos.tex", "name": "indicadores_automaticos.tex", "type": "file", "depth": 2, "x": 7.29534, "y": -9.02443, "z": -4.80143, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/tablas/prueba_ganador.tex", "name": "prueba_ganador.tex", "type": "file", "depth": 2, "x": 5.37389, "y": -6.46247, "z": -5.17268, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "resultados/tablas/sensibilidad_estudios.tex", "name": "sensibilidad_estudios.tex", "type": "file", "depth": 2, "x": 5.38768, "y": -8.88841, "z": -5.54393, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "src", "name": "src", "type": "folder", "depth": 0, "x": 6.9282, "y": -4.0, "z": -1.73205, "color": "#48eeff", "size": 1.25, "labelSize": 26, "showLabel": true}, {"id": "src/__init__.py", "name": "__init__.py", "type": "file", "depth": 1, "x": 8.06474, "y": -4.0, "z": -0.4258, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "src/datos.py", "name": "datos.py", "type": "file", "depth": 1, "x": 5.55086, "y": -2.73824, "z": -0.9483, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "src/figuras.py", "name": "figuras.py", "type": "file", "depth": 1, "x": 7.11564, "y": -6.13579, "z": -1.4708, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "src/flujo_graphviz.py", "name": "flujo_graphviz.py", "type": "file", "depth": 1, "x": 8.24006, "y": -2.28891, "z": -1.9933, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "src/flujo_metodologico.dot", "name": "flujo_metodologico.dot", "type": "file", "depth": 1, "x": 5.15047, "y": -4.31446, "z": -2.5158, "color": "#54eaff", "size": 0.38, "labelSize": 10, "showLabel": false}, {"id": "src/modelos.py", "name": "modelos.py", "type": "file", "depth": 1, "x": 7.88741, "y": -4.61017, "z": -3.0383, "color": "#5ff7ff", "size": 0.38, "labelSize": 10, "showLabel": false}], "links": [{"source": 71, "target": 74}, {"source": 71, "target": 93}, {"source": 31, "target": 47}, {"source": 127, "target": 129}, {"source": 31, "target": 56}, {"source": 71, "target": 72}, {"source": 117, "target": 122}, {"source": 31, "target": 45}, {"source": 13, "target": 20}, {"source": 31, "target": 35}, {"source": 22, "target": 27}, {"source": 31, "target": 57}, {"source": 99, "target": 104}, {"source": 136, "target": 140}, {"source": 136, "target": 139}, {"source": 123, "target": 125}, {"source": 127, "target": 133}, {"source": 127, "target": 130}, {"source": 31, "target": 43}, {"source": 99, "target": 107}, {"source": 99, "target": 106}, {"source": 13, "target": 15}, {"source": 31, "target": 49}, {"source": 99, "target": 108}, {"source": 99, "target": 105}, {"source": 71, "target": 80}, {"source": 71, "target": 78}, {"source": 13, "target": 14}, {"source": 63, "target": 123}, {"source": 63, "target": 71}, {"source": 63, "target": 117}, {"source": 31, "target": 52}, {"source": 99, "target": 103}, {"source": 13, "target": 18}, {"source": 71, "target": 81}, {"source": 71, "target": 91}, {"source": 71, "target": 87}, {"source": 31, "target": 39}, {"source": 71, "target": 73}, {"source": 63, "target": 99}, {"source": 28, "target": 30}, {"source": 31, "target": 37}, {"source": 127, "target": 131}, {"source": 7, "target": 10}, {"source": 71, "target": 94}, {"source": 31, "target": 55}, {"source": 13, "target": 19}, {"source": 71, "target": 83}, {"source": 127, "target": 135}, {"source": 31, "target": 54}, {"source": 31, "target": 42}, {"source": 71, "target": 95}, {"source": 123, "target": 126}, {"source": 63, "target": 127}, {"source": 7, "target": 13}, {"source": 71, "target": 98}, {"source": 13, "target": 17}, {"source": 7, "target": 11}, {"source": 7, "target": 9}, {"source": 99, "target": 101}, {"source": 64, "target": 68}, {"source": 117, "target": 119}, {"source": 99, "target": 100}, {"source": 64, "target": 70}, {"source": 31, "target": 41}, {"source": 28, "target": 29}, {"source": 71, "target": 85}, {"source": 31, "target": 36}, {"source": 31, "target": 58}, {"source": 127, "target": 128}, {"source": 31, "target": 32}, {"source": 31, "target": 38}, {"source": 22, "target": 24}, {"source": 7, "target": 22}, {"source": 64, "target": 66}, {"source": 71, "target": 92}, {"source": 99, "target": 109}, {"source": 31, "target": 44}, {"source": 117, "target": 121}, {"source": 31, "target": 59}, {"source": 99, "target": 102}, {"source": 31, "target": 40}, {"source": 64, "target": 65}, {"source": 28, "target": 31}, {"source": 71, "target": 82}, {"source": 13, "target": 16}, {"source": 22, "target": 25}, {"source": 99, "target": 112}, {"source": 71, "target": 90}, {"source": 31, "target": 34}, {"source": 71, "target": 89}, {"source": 71, "target": 79}, {"source": 31, "target": 46}, {"source": 117, "target": 118}, {"source": 117, "target": 120}, {"source": 7, "target": 12}, {"source": 71, "target": 88}, {"source": 31, "target": 51}, {"source": 99, "target": 114}, {"source": 99, "target": 111}, {"source": 31, "target": 33}, {"source": 71, "target": 84}, {"source": 99, "target": 113}, {"source": 64, "target": 69}, {"source": 63, "target": 64}, {"source": 71, "target": 97}, {"source": 99, "target": 116}, {"source": 31, "target": 50}, {"source": 64, "target": 67}, {"source": 13, "target": 21}, {"source": 136, "target": 137}, {"source": 22, "target": 26}, {"source": 99, "target": 115}, {"source": 71, "target": 76}, {"source": 136, "target": 138}, {"source": 123, "target": 124}, {"source": 71, "target": 75}, {"source": 60, "target": 61}, {"source": 127, "target": 134}, {"source": 61, "target": 62}, {"source": 99, "target": 110}, {"source": 71, "target": 86}, {"source": 31, "target": 48}, {"source": 71, "target": 96}, {"source": 71, "target": 77}, {"source": 127, "target": 132}, {"source": 136, "target": 141}, {"source": 136, "target": 142}, {"source": 31, "target": 53}, {"source": 7, "target": 8}, {"source": 22, "target": 23}]};
+
+const container =
+    document.getElementById("scene");
+
+const tooltip =
+    document.getElementById("tooltip");
+
+
+const scene =
+    new THREE.Scene();
+
+
+scene.fog =
+    new THREE.FogExp2(
+        0x01050a,
+        0.011
+    );
+
+
+const camera =
+    new THREE.PerspectiveCamera(
+        55,
+        window.innerWidth /
+        window.innerHeight,
+        0.1,
+        500
+    );
+
+
+camera.position.set(
+    25,
+    20,
+    17
+);
+
+
+const renderer =
+    new THREE.WebGLRenderer(
+        {
+            antialias: true,
+            alpha: true,
+            powerPreference:
+                "high-performance"
+        }
+    );
+
+
+renderer.setPixelRatio(
+    Math.min(
+        window.devicePixelRatio,
+        1.3
+    )
+);
+
+
+renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+);
+
+
+renderer.setClearColor(
+    0x000000,
+    0
+);
+
+
+container.appendChild(
+    renderer.domElement
+);
+
+
+const controls =
+    new OrbitControls(
+        camera,
+        renderer.domElement
+    );
+
+
+controls.enableDamping = true;
+
+controls.dampingFactor = 0.055;
+
+controls.rotateSpeed = 0.55;
+
+controls.zoomSpeed = 0.75;
+
+controls.panSpeed = 0.55;
+
+controls.minDistance = 4;
+
+controls.maxDistance = 100;
+
+controls.autoRotate = true;
+
+controls.autoRotateSpeed = 0.18;
+
+
+let resumeTimer = null;
+
+
+controls.addEventListener(
+    "start",
+    () => {
+
+        controls.autoRotate = false;
+
+        if (resumeTimer) {
+            clearTimeout(
+                resumeTimer
+            );
+        }
+    }
+);
+
+
+controls.addEventListener(
+    "end",
+    () => {
+
+        resumeTimer =
+            setTimeout(
+                () => {
+                    controls.autoRotate = true;
+                },
+                2200
+            );
+    }
+);
+
+
+const positions =
+    new Float32Array(
+        graphData.nodes.length * 3
+    );
+
+
+const colors =
+    new Float32Array(
+        graphData.nodes.length * 3
+    );
+
+
+const colorObject =
+    new THREE.Color();
+
+
+graphData.nodes.forEach(
+    (node, index) => {
+
+        const p =
+            index * 3;
+
+        positions[p] =
+            node.x;
+
+        positions[p + 1] =
+            node.y;
+
+        positions[p + 2] =
+            node.z;
+
+        colorObject.set(
+            node.color
+        );
+
+        colors[p] =
+            colorObject.r;
+
+        colors[p + 1] =
+            colorObject.g;
+
+        colors[p + 2] =
+            colorObject.b;
+    }
+);
+
+
+const nodeGeometry =
+    new THREE.BufferGeometry();
+
+
+nodeGeometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+        positions,
+        3
+    )
+);
+
+
+nodeGeometry.setAttribute(
+    "color",
+    new THREE.BufferAttribute(
+        colors,
+        3
+    )
+);
+
+
+const glowMaterial =
+    new THREE.PointsMaterial(
+        {
+            size: 1.45,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.08,
+            depthWrite: false,
+            blending:
+                THREE.AdditiveBlending,
+            sizeAttenuation: true
+        }
+    );
+
+
+const coreMaterial =
+    new THREE.PointsMaterial(
+        {
+            size: 0.34,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.98,
+            depthWrite: false,
+            blending:
+                THREE.AdditiveBlending,
+            sizeAttenuation: true
+        }
+    );
+
+
+const glowPoints =
+    new THREE.Points(
+        nodeGeometry,
+        glowMaterial
+    );
+
+
+const corePoints =
+    new THREE.Points(
+        nodeGeometry,
+        coreMaterial
+    );
+
+
+scene.add(
+    glowPoints
+);
+
+
+scene.add(
+    corePoints
+);
+
+
+const linePositions =
+    new Float32Array(
+        graphData.links.length * 6
+    );
+
+
+graphData.links.forEach(
+    (link, index) => {
+
+        const source =
+            graphData.nodes[
+                link.source
+            ];
+
+        const target =
+            graphData.nodes[
+                link.target
+            ];
+
+        const p =
+            index * 6;
+
+        linePositions[p] =
+            source.x;
+
+        linePositions[p + 1] =
+            source.y;
+
+        linePositions[p + 2] =
+            source.z;
+
+        linePositions[p + 3] =
+            target.x;
+
+        linePositions[p + 4] =
+            target.y;
+
+        linePositions[p + 5] =
+            target.z;
+    }
+);
+
+
+const lineGeometry =
+    new THREE.BufferGeometry();
+
+
+lineGeometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+        linePositions,
+        3
+    )
+);
+
+
+const lineMaterial =
+    new THREE.LineBasicMaterial(
+        {
+            color: 0x28dfff,
+            transparent: true,
+            opacity: 0.13,
+            depthWrite: false,
+            blending:
+                THREE.AdditiveBlending
+        }
+    );
+
+
+const lineSegments =
+    new THREE.LineSegments(
+        lineGeometry,
+        lineMaterial
+    );
+
+
+scene.add(
+    lineSegments
+);
+
+
+function createLabel(
+    text,
+    fontSize,
+    color,
+    opacity = 0.9
+) {
+
+    const scale = 3;
+
+    const canvas =
+        document.createElement(
+            "canvas"
+        );
+
+    const ctx =
+        canvas.getContext(
+            "2d"
+        );
+
+
+    ctx.font =
+        "600 "
+        + fontSize * scale
+        + "px Consolas";
+
+
+    const metrics =
+        ctx.measureText(
+            text
+        );
+
+
+    const horizontalPadding =
+        12 * scale;
+
+    const width =
+        Math.ceil(
+            metrics.width
+            + horizontalPadding * 2
+        );
+
+    const height =
+        Math.ceil(
+            fontSize
+            * 1.65
+            * scale
+        );
+
+
+    canvas.width =
+        Math.max(
+            64,
+            width
+        );
+
+    canvas.height =
+        Math.max(
+            32,
+            height
+        );
+
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+
+    ctx.font =
+        "600 "
+        + fontSize * scale
+        + "px Consolas";
+
+
+    ctx.textAlign =
+        "center";
+
+
+    ctx.textBaseline =
+        "middle";
+
+
+    ctx.fillStyle =
+        color;
+
+
+    ctx.shadowColor =
+        "rgba(0,220,255,0.65)";
+
+
+    ctx.shadowBlur =
+        fontSize
+        * 0.42
+        * scale;
+
+
+    ctx.fillText(
+        text,
+        canvas.width / 2,
+        canvas.height / 2
+    );
+
+
+    const texture =
+        new THREE.CanvasTexture(
+            canvas
+        );
+
+
+    texture.colorSpace =
+        THREE.SRGBColorSpace;
+
+
+    texture.minFilter =
+        THREE.LinearFilter;
+
+
+    texture.magFilter =
+        THREE.LinearFilter;
+
+
+    const material =
+        new THREE.SpriteMaterial(
+            {
+                map: texture,
+                transparent: true,
+                opacity: opacity,
+                depthWrite: false
+            }
+        );
+
+
+    const sprite =
+        new THREE.Sprite(
+            material
+        );
+
+
+    const ratio =
+        canvas.width
+        / canvas.height;
+
+
+    const heightWorld =
+        fontSize * 0.036;
+
+
+    sprite.scale.set(
+        heightWorld * ratio,
+        heightWorld,
+        1
+    );
+
+
+    return sprite;
+}
+
+
+const labels =
+    new THREE.Group();
+
+
+scene.add(
+    labels
+);
+
+
+graphData.nodes.forEach(
+    node => {
+
+        if (!node.showLabel) {
+            return;
+        }
+
+
+        let labelColor;
+        let offset;
+
+
+        if (
+            node.type === "folder"
+            && node.depth === 0
+        ) {
+
+            labelColor =
+                "#c9feff";
+
+            offset =
+                0.95;
+        }
+
+        else if (
+            node.type === "folder"
+        ) {
+
+            labelColor =
+                "#7ef6ff";
+
+            offset =
+                0.72;
+        }
+
+        else {
+
+            labelColor =
+                "#a9eefa";
+
+            offset =
+                0.46;
+        }
+
+
+        const label =
+            createLabel(
+                node.name,
+                node.labelSize,
+                labelColor,
+                node.type === "folder"
+                    ? 0.92
+                    : 0.70
+            );
+
+
+        label.position.set(
+            node.x,
+            node.y + offset,
+            node.z
+        );
+
+
+        labels.add(
+            label
+        );
+    }
+);
+
+
+const coreGroup =
+    new THREE.Group();
+
+
+scene.add(
+    coreGroup
+);
+
+
+const coreOuter =
+    new THREE.Mesh(
+        new THREE.IcosahedronGeometry(
+            1.05,
+            2
+        ),
+        new THREE.MeshBasicMaterial(
+            {
+                color: 0x00dfff,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.10,
+                blending:
+                    THREE.AdditiveBlending
+            }
+        )
+    );
+
+
+const coreInner =
+    new THREE.Mesh(
+        new THREE.IcosahedronGeometry(
+            0.30,
+            2
+        ),
+        new THREE.MeshBasicMaterial(
+            {
+                color: 0xc9ffff,
+                transparent: true,
+                opacity: 0.94,
+                blending:
+                    THREE.AdditiveBlending
+            }
+        )
+    );
+
+
+coreGroup.add(
+    coreOuter
+);
+
+
+coreGroup.add(
+    coreInner
+);
+
+
+const starCount = 150;
+
+
+const starPositions =
+    new Float32Array(
+        starCount * 3
+    );
+
+
+for (
+    let i = 0;
+    i < starCount;
+    i++
+) {
+
+    const radius =
+        28
+        + Math.random() * 44;
+
+    const theta =
+        Math.random()
+        * Math.PI
+        * 2;
+
+    const phi =
+        Math.acos(
+            2 * Math.random() - 1
+        );
+
+    const p =
+        i * 3;
+
+    starPositions[p] =
+        radius
+        * Math.sin(phi)
+        * Math.cos(theta);
+
+    starPositions[p + 1] =
+        radius
+        * Math.sin(phi)
+        * Math.sin(theta);
+
+    starPositions[p + 2] =
+        radius
+        * Math.cos(phi);
+}
+
+
+const starGeometry =
+    new THREE.BufferGeometry();
+
+
+starGeometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+        starPositions,
+        3
+    )
+);
+
+
+const starMaterial =
+    new THREE.PointsMaterial(
+        {
+            color: 0x42cfff,
+            size: 0.045,
+            transparent: true,
+            opacity: 0.16,
+            depthWrite: false
+        }
+    );
+
+
+const stars =
+    new THREE.Points(
+        starGeometry,
+        starMaterial
+    );
+
+
+scene.add(
+    stars
+);
+
+
+const raycaster =
+    new THREE.Raycaster();
+
+
+raycaster.params.Points.threshold =
+    0.65;
+
+
+const pointer =
+    new THREE.Vector2(
+        999,
+        999
+    );
+
+
+renderer.domElement.addEventListener(
+    "pointermove",
+    event => {
+
+        const rect =
+            renderer.domElement
+            .getBoundingClientRect();
+
+
+        pointer.x =
+            (
+                (
+                    event.clientX
+                    - rect.left
+                )
+                / rect.width
+            ) * 2 - 1;
+
+
+        pointer.y =
+            -(
+                (
+                    event.clientY
+                    - rect.top
+                )
+                / rect.height
+            ) * 2 + 1;
+
+
+        raycaster.setFromCamera(
+            pointer,
+            camera
+        );
+
+
+        const hits =
+            raycaster.intersectObject(
+                corePoints
+            );
+
+
+        if (
+            hits.length > 0
+            && hits[0].index !== undefined
+        ) {
+
+            const node =
+                graphData.nodes[
+                    hits[0].index
+                ];
+
+
+            tooltip.innerHTML =
+                "<strong>"
+                + node.name
+                + "</strong>"
+                + "<br>Tipo: "
+                + node.type
+                + "<br>"
+                + node.id;
+
+
+            tooltip.style.display =
+                "block";
+
+
+            tooltip.style.left =
+                (
+                    event.clientX
+                    + 14
+                )
+                + "px";
+
+
+            tooltip.style.top =
+                (
+                    event.clientY
+                    + 14
+                )
+                + "px";
+
+
+            renderer.domElement.style.cursor =
+                "pointer";
+        }
+
+        else {
+
+            tooltip.style.display =
+                "none";
+
+
+            renderer.domElement.style.cursor =
+                "grab";
+        }
+    }
+);
+
+
+renderer.domElement.addEventListener(
+    "pointerleave",
+    () => {
+
+        tooltip.style.display =
+            "none";
+    }
+);
+
+
+const clock =
+    new THREE.Clock();
+
+
+function animate() {
+
+    requestAnimationFrame(
+        animate
+    );
+
+
+    const t =
+        clock.getElapsedTime();
+
+
+    const pulse =
+        0.5
+        + 0.5
+        * Math.sin(
+            t * 1.25
+        );
+
+
+    const secondary =
+        0.5
+        + 0.5
+        * Math.sin(
+            t * 0.61
+            + 1.7
+        );
+
+
+    glowMaterial.opacity =
+        0.045
+        + pulse * 0.065;
+
+
+    glowMaterial.size =
+        1.20
+        + pulse * 0.40;
+
+
+    coreMaterial.size =
+        0.31
+        + secondary * 0.055;
+
+
+    lineMaterial.opacity =
+        0.085
+        + pulse * 0.055;
+
+
+    coreOuter.material.opacity =
+        0.055
+        + pulse * 0.115;
+
+
+    coreOuter.scale.setScalar(
+        0.93
+        + pulse * 0.15
+    );
+
+
+    coreInner.scale.setScalar(
+        0.91
+        + secondary * 0.18
+    );
+
+
+    coreOuter.rotation.x +=
+        0.0014;
+
+
+    coreOuter.rotation.y -=
+        0.0011;
+
+
+    stars.rotation.y +=
+        0.000018;
+
+
+    controls.update();
+
+
+    renderer.render(
+        scene,
+        camera
+    );
+}
+
+
+animate();
+
+
+window.addEventListener(
+    "resize",
+    () => {
+
+        camera.aspect =
+            window.innerWidth
+            / window.innerHeight;
+
+
+        camera.updateProjectionMatrix();
+
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+    }
+);
+
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,2 @@
+modelo,f1_macro,accuracy,balanced_accuracy,mcc,precision_macro,recall_macro,recall_flexion,precision_flexion,f1_flexion,n_flexion,recall_flexion_cortante,precision_flexion_cortante,f1_flexion_cortante,n_flexion_cortante,recall_cortante,precision_cortante,f1_cortante,n_cortante,log_loss
+random_forest,0.49507119,0.85714286,0.47619048,0.51249009,0.54545455,0.47619048,1,0.88636364,0.93975904,39,0.42857143,0.75,0.54545455,7,0,0,0,3,0.27434719

@@ -1,0 +1,330 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{svg}
+\usepackage{amsmath,amssymb,booktabs,graphicx,caption,placeins,float}
+\usepackage{hyperref,siunitx,array}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=blue}
+\captionsetup{font=footnotesize,labelfont=bf,justification=justified,aboveskip=3pt,belowskip=3pt}
+\svgpath{{../resultados/figuras/}}
+\graphicspath{{../resultados/figuras/}}
+\input{../resultados/tablas/indicadores_automaticos.tex}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\emergencystretch}{2em}
+\newcommand{\fc}{f'_c}
+\newcommand{\repo}{https://github.com/Nico261103/ML-algorithms-article}
+\newcommand{\orcid}[1]{\href{https://orcid.org/#1}{\texttt{#1}}}
+\title{\textbf{Clasificación basada en aprendizaje automático de los modos de falla en columnas de concreto armado rectangulares}}
+\author{\scriptsize
+Clesner J. Regalado$^{1}$~\orcid{0009-0004-2521-0247}, %
+Guillermo M. Alcantara$^{1}$~\orcid{0009-0002-0221-6350}, %
+Nicolas S. Manco~\orcid{0000-0001-9915-9094}\\[2pt]
+\scriptsize Rick M. Delgadillo$^{1,\ast}$~\orcid{0000-0002-9763-1938}%
+}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Clasificar el mecanismo de falla de columnas de concreto armado exige distinguir flexión, interacción
+flexión - cortante y cortante en muestras desbalanceadas y con ensayos dependientes. Comparamos
+Decision Tree (DT), Random Forest (RF) y XGBoost (XGB) bajo un protocolo común sobre 244 ensayos
+PEER (193/34/17), nueve predictores físicos y una partición estratificada 80/20
+(\TrainN{} entrenamiento, \TestN{} prueba). La selección usó $F_1$ macro en cinco pliegues
+estratificados, con SMOTE dentro de cada pliegue y 50 configuraciones por modelo evaluadas con
+\texttt{GridSearchCV}, sin consultar la prueba. RF alcanzó \RFCvFone{}$\,{\pm}\,$\RFCvStd{}, XGB
+\XGBCvFone{}$\,{\pm}\,$\XGBCvStd{} y DT \DTCvFone{}$\,{\pm}\,$\DTCvStd{}; RF obtuvo además el mayor
+MCC fuera de pliegue (\RFMcc{} frente a \XGBMcc{} de XGB y \DTMcc{} de DT). En la prueba reservada, el modelo
+seleccionado alcanzó $F_1$ macro de \TestFone{} y MCC de \TestMcc{}, con \TestCorrectC{} aciertos
+entre \TestNC{} casos de cortante. Al agrupar por campaña experimental, el $F_1$ medio cayó a \DTEstudioFone{},
+\RFEstudioFone{} y \XGBEstudioFone{} para DT, RF y XGB. Las matrices de confusión y la importancia
+por permutación muestran que las diferencias entre modelos dependen de la métrica y de la
+independencia de los datos; la transferencia entre ensayos permanece como la limitación principal.
+\end{abstract}
+\noindent\textbf{Palabras clave:} concreto armado; falla por cortante; clasificación multiclase;
+Random Forest; XGBoost; validación cruzada estratificada.
+
+\section{Introducción}
+El modo de falla de las columnas de concreto armado condiciona su desempeño sísmico, especialmente
+cuando predomina el cortante y se produce una respuesta frágil. Aunque existen criterios empíricos
+para identificar fallas por flexión, flexión-cortante y cortante, estos presentan limitaciones para
+representar la interacción no lineal entre las variables estructurales. Ante ello, \cite{yu2022}
+desarrollaron un modelo SVM-K con selección de características sobre 270 ensayos, alcanzando una
+exactitud superior al 95 \%. En \cite{ali2022} analizaron 311 columnas mediante redes neuronales,
+árboles de decisión y Naive Bayes, y demostraron la importancia de seleccionar adecuadamente las
+variables de entrada. En \cite{yu2023b} combinaron SMOTE, Tomek Links y Gradient Boosting Decision
+Tree para clasificar cuatro modos de falla en 423 ensayos con clases desbalanceadas. En \cite{yu2023}
+propusieron un modelo de aprendizaje conjunto supervisado por principios físicos y basado en
+Extremely Randomized Trees. Utilizando la base experimental PEER, \cite{mega2023} aplicaron Random
+Forest y alcanzaron exactitudes del 94 \% en columnas rectangulares y del 86 \% en circulares.
+Asimismo, \cite{kim2024} compararon cuatro algoritmos sobre 330 ensayos y determinaron que Random
+Forest presentó el mejor desempeño promedio. En \cite{gai2024} evaluaron estrategias de
+sobremuestreo, aprendizaje sensible al costo y fusión de modelos, incorporando SHAP para interpretar
+las predicciones. En \cite{li2025} desarrollaron un procedimiento de dos etapas que alcanzó una
+exactitud del 94 \%, frente al 65 \% de la clasificación directa. En \cite{wen2025} analizaron 275
+columnas circulares mediante AutoML, considerando siete algoritmos y cuarenta configuraciones, además
+de utilizar SHAP. Por su parte, \cite{mega2025} aplicaron redes neuronales a los datos de PEER y
+obtuvieron exactitudes del 94 \% y 95 \% para columnas rectangulares y circulares, respectivamente.
+
+\paragraph{Pregunta y aporte.} ¿Se mantiene la ventaja aparente de un ensamble cuando DT, RF y XGB
+emplean idénticas variables, particiones y evaluación, y se atiende a las clases menos
+representadas? Se establece un protocolo verificable que conecta la auditoría de ensayos, el
+preprocesamiento confinado a cada pliegue, la selección previa a la prueba, el análisis de errores
+por mecanismo y la sensibilidad a la procedencia experimental. El presente estudio delimita qué
+información predictiva permanece estable ante cambios de partición y cuál depende del diseño
+del experimento.
+
+\section{Método}
+La base experimental PEER comprende inicialmente 253 ensayos de columnas rectangulares de concreto
+armado. La auditoría de elegibilidad conserva 244 registros y excluye nueve: seis por empalmes
+longitudinales y tres por ausencia de resistencia del acero. El modo de falla se define como variable
+objetivo, con tres clases: flexión, cortante y flexión-cortante, representadas por 193, 17 y 34
+registros, respectivamente. Se emplean nueve variables predictoras: $f'_c$, $L/H$, $P/(BHf'_c)$,
+$\rho_l$, $f_{yl,eq}$, $f_{yt}$, $\rho_{sh}$, $s/H$ y $B/H$. Los datos se dividen mediante una
+partición estratificada 80/20, que asigna 195 observaciones al entrenamiento y 49 a una prueba
+independiente, con \texttt{random\_state = 42}. La partición de prueba permanece intacta durante el
+preprocesamiento, el ajuste de hiperparámetros y el entrenamiento. En el conjunto de entrenamiento
+se aplica validación cruzada estratificada de cinco pliegues; dentro de cada pliegue,
+\texttt{StandardScaler} se ajusta únicamente con los datos de ajuste y posteriormente SMOTE se aplica
+sobre ese mismo subconjunto (\texttt{sampling\_strategy = not majority}, \texttt{k\_neighbors = 5} y
+\texttt{random\_state = 42}). Las observaciones de validación conservan sus valores originales y no
+reciben datos sintéticos.
+
+Se entrenan y comparan Decision Tree, Random Forest y XGBoost mediante un pipeline reproducible.
+\texttt{GridSearchCV} evalúa 50 configuraciones y el desempeño se examina mediante accuracy, $F_1$
+macro, exactitud balanceada, MCC, precisión y \emph{recall}, tanto globales como por clase, además
+de matrices de confusión. La prueba independiente se reserva para la evaluación final. Finalmente,
+SHAP se aplica al modelo seleccionado para cuantificar la importancia global y local de las
+variables, sin reentrenamiento ni incorporación de datos sintéticos.
+
+Los apartados siguientes desarrollan estos pasos y precisan las definiciones de variables, la regla
+de selección y los controles complementarios.
+
+\subsection{Datos y predictores}
+La base experimental PEER comprende inicialmente 253 ensayos de columnas rectangulares de concreto
+armado. La auditoría de elegibilidad conserva 244 registros y excluye nueve: seis por empalmes
+longitudinales y tres por ausencia de resistencia del acero longitudinal. El modo de falla se define
+como variable objetivo, con tres clases: flexión (193), cortante (17) y flexión--cortante (34).
+Se emplean nueve variables predictoras: $f'_c$, $L/H$, $P/(BHf'_c)$, $\rho_l$, $f_{yl,eq}$, $f_{yt}$,
+$\rho_{sh}$, $s/H$ y $B/H$, con $f'_c$ y $f_y$ en MPa. El vector predictor es
+$\mathbf{x}=(\fc,L/H,\eta_P,\rho_l,f_{yl,eq},f_{yt},\rho_{sh},s/H,B/H)$. Las normalizaciones empleadas fueron
+\begin{equation}\label{eq:features}
+\eta_P=\frac{1000P}{BH\fc},\qquad \lambda=\frac{L}{H},\qquad \eta_s=\frac{s}{H},
+\end{equation}
+donde $P$ está en kN y $B,H$ en mm. La fluencia equivalente $f_{yl,eq}$ pondera por área las barras
+de esquina e intermedias según la hipótesis implementada en el código, no como medición directa de
+cada barra. Asimismo, se excluyeron identificadores, comentarios de daño y toda variable registrada como
+consecuencia de la falla en la data, de modo que las entradas existan antes de la predicción.
+
+\subsection{Partición y preprocesamiento}
+Los 244 registros se dividen mediante una partición estratificada 80/20, con
+\texttt{random\_state=42}, que asigna \TrainN{} observaciones al entrenamiento y \TestN{} a una
+prueba independiente. La partición de prueba permanece intacta durante el preprocesamiento, la
+búsqueda de hiperparámetros y el entrenamiento. Sobre el conjunto de entrenamiento se aplica
+validación cruzada estratificada de cinco pliegues. Dentro de cada pliegue,
+\texttt{StandardScaler} se ajusta únicamente con los datos de ajuste y posteriormente SMOTE se aplica
+sobre ese mismo subconjunto (\texttt{sampling\_strategy=not majority},
+\texttt{k\_neighbors=5}, \texttt{random\_state=42}). Las observaciones de validación conservan sus
+valores originales y no reciben datos sintéticos. Una comprobación paralela, con pliegues separados
+por estudio experimental, evalúa la sensibilidad a la campaña sin intervenir en la selección ni
+consultar la prueba.
+
+\subsection{Modelos, selección e interpretación}
+Se entrenan y comparan Decision Tree, Random Forest y XGBoost mediante un pipeline reproducible.
+\texttt{GridSearchCV} evalúa 50 configuraciones por modelo con $F_1$ macro como criterio de
+selección. El desempeño se examina mediante exactitud, $F_1$ macro, exactitud balanceada, MCC,
+precisión y \emph{recall}, tanto globales como por clase, además de matrices de confusión. Una
+referencia mayoritaria y una MLP se evalúan bajo las mismas particiones como controles
+secundarios; el contraste se centra en los tres modelos basados en árboles. La prueba independiente
+se reserva para la evaluación final.
+
+El criterio de selección es el promedio de $F_1$ macro de los cinco pliegues,
+\begin{equation}\label{eq:f1}
+F_{1,\mathrm{macro}}=\frac{1}{3}\sum_{c\in\{F,FC,C\}}\frac{2P_cR_c}{P_c+R_c},
+\end{equation}
+con desempate por MCC sobre predicciones fuera de pliegue (OOF), decidido antes de evaluar la
+prueba reservada. La importancia por permutación se estima en cada pliegue con tres repeticiones,
+criterio comparable entre los tres algoritmos. Finalmente, SHAP se aplica al modelo seleccionado,
+ajustado únicamente con los datos originales de entrenamiento, para cuantificar la importancia
+global y local de las variables, sin reentrenamiento ni incorporación de datos sintéticos.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.88\linewidth]{00_flujo_metodologico}
+\caption{Auditoría de 253 registros, 244 elegibles, partición estratificada 80/20,
+\texttt{GridSearchCV} de 50 configuraciones con SMOTE dentro de cada pliegue y consulta única de la
+prueba. La validación por estudio es una comprobación paralela que no interviene en la selección.}
+\label{fig:flujo}
+\end{figure}
+
+\section{Resultados}
+\subsection{Comparación en validación cruzada}
+\begin{table}[htbp]\centering\small
+\caption{Comparación interna sobre las mismas 195 observaciones. DE: desviación entre pliegues;
+OOF: predicciones fuera de pliegue.}
+\label{tab:comparacion}
+\resizebox{\linewidth}{!}{\input{../resultados/tablas/comparacion_clasificadores.tex}}
+\end{table}
+Los promedios de $F_1$ macro fueron \DTCvFone{}$\,{\pm}\,$\DTCvStd{} (DT),
+\RFCvFone{}$\,{\pm}\,$\RFCvStd{} (RF) y \XGBCvFone{}$\,{\pm}\,$\XGBCvStd{} (XGB), donde la
+desviación es entre pliegues, no un intervalo de confianza. Según la regla preestablecida se
+seleccionó \ModelWinner{}. La diferencia entre los tres modelos es pequeña frente a la dispersión
+entre pliegues, por lo que la jerarquía debe leerse con cautela. El MCC OOF fue \DTMcc{}, \RFMcc{} y
+\XGBMcc{} para DT, RF y XGB, respectivamente, y complementa la comparación con una métrica menos
+sensible al desbalanceo de clases.
+
+\begin{figure}[H]\centering
+\includesvg[width=.94\linewidth]{21_comparativa_DT_RF_XGB}
+\caption{(a) $F_1$ macro medio $\pm$ DE en cinco pliegues; (b) $F_1$ por mecanismo calculado con
+predicciones OOF. Solo se emplea el conjunto de entrenamiento.}
+\label{fig:comparacion}
+\end{figure}
+
+\subsection{Errores por mecanismo}
+\begin{figure}[H]\centering
+\includesvg[width=.62\linewidth]{06_matrices_confusion}
+\caption{Matrices de confusión OOF de (a) DT, (b) RF y (c) XGB, y (d) del modelo seleccionado en la
+prueba reservada, muestra que no intervino en la selección posterior.}
+\label{fig:matrices}
+\end{figure}
+En OOF, DT acertó \DTCorrectF{} de 154 casos de flexión, \DTCorrectFC{} de 27 de flexión - cortante
+y \DTCorrectC{} de 14 de cortante; RF acertó \RFCorrectF{}, \RFCorrectFC{} y \RFCorrectC{}; y XGB
+\XGBCorrectF{}, \XGBCorrectFC{} y \XGBCorrectC{}. La confusión dominante es asignar cortante a
+flexión - cortante (\DTCtoFC{}, \RFCtoFC{} y \XGBCtoFC{} casos, respectivamente). El problema no es
+solo reconocer la clase mayoritaria, sino separar dos mecanismos con presencia de cortante, para evitar
+generar la misma puntuación global y ocultar patrones de falla diferentes.
+
+\subsection{Contribución de las variables}
+\begin{figure}[H]\centering
+\includesvg[width=.78\linewidth]{24_importancia_permutacion_DT_RF_XGB}
+\caption{Importancia por permutación en validación cruzada estratificada, pérdida media de $F_1$ macro al
+desordenar cada variable; las barras muestran la desviación entre pliegues.}
+\label{fig:permutacion}
+\end{figure}
+La permutación muestra que los tres clasificadores no estudian la información de igual forma y que
+la caída de $F_1$ al romper una variable no equivale a una sensibilidad física aislada, si no que los
+predictores están correlacionados, por lo que una importancia pequeña puede reflejar redundancia.
+En la descomposición SHAP del modelo seleccionado, las mayores participaciones corresponden a
+\ShapVarOne{} (\ShapPctOne{}), \ShapVarTwo{} (\ShapPctTwo{}), \ShapVarThree{} (\ShapPctThree{}) y
+\ShapVarFour{} (\ShapPctFour{}). Estos valores describen
+atribuciones predictivas del estimador y no efectos causales ni derivadas de la resistencia.
+
+\subsection{Transferencia entre campañas y prueba reservada}
+\begin{figure}[H]\centering
+\includesvg[width=.86\linewidth]{25_comparacion_por_estudio_DT_RF_XGB}
+\caption{$F_1$ macro medio en cinco pliegues estratificados y en pliegues separados por estudio
+experimental.}
+\label{fig:estudios}
+\end{figure}
+Al separar campañas, el $F_1$ medio cayó a \DTEstudioFone{} (DT), \RFEstudioFone{} (RF) y
+\XGBEstudioFone{} (XGB), frente a \DTCvFone{}, \RFCvFone{} y \XGBCvFone{} con validación cruzada
+estratificada. Las particiones no coinciden, por lo que la diferencia no es una estimación pareada
+del efecto de laboratorio, pero la caída es común a los tres algoritmos.
+
+\begin{table}[htbp]\centering\small
+\caption{Evaluación única del estimador preseleccionado sobre \TestN{} ensayos reservados.}
+\label{tab:prueba}
+\input{../resultados/tablas/prueba_ganador.tex}
+\end{table}
+Tras seleccionar \ModelWinner{} solo con la validación cruzada, su estimador alcanzó exactitud
+\TestAccuracy{}, $F_1$ macro \TestFone{} y MCC \TestMcc{} en la prueba: \TestCorrectF{} de
+\TestNF{} casos de flexión, \TestCorrectFC{} de \TestNFC{} de flexión--cortante y \TestCorrectC{} de
+\TestNC{} de cortante. La sensibilidad de cortante fue \TestCRecall{} (\TestCorrectC{} aciertos sobre
+\TestNC{} observaciones), por lo que no permite afirmar una tasa de detección estable para ensayos
+futuros debido a la escasez de casos minoritarios.
+
+\section{Discusión}
+La jerarquía de modelos depende del objetivo de evaluación. DT ofrece reglas legibles pero falló más
+en cortante; RF mejoró exactitud y MCC OOF gracias a la agregación y alcanzó el mayor $F_1$ macro,
+lo que justifica su selección según la regla fijada; DT y XGB quedaron casi empatados en $F_1$ de
+validación, aunque DT superó a XGB en $F_1$ OOF. Las diferencias son pequeñas frente a la
+variabilidad de los pliegues, por lo que estos resultados no sustentan una superioridad estadística
+universal.
+La jerarquía obtenida no es directamente comparable con la de trabajos previos que emplean otras
+particiones o esquemas de balanceo; aislar la causa de una diferencia exigiría modificar un solo
+componente del protocolo a la vez.
+
+Conviene leer el valor de \RFCvFone{} junto con la desviación de \RFCvStd{} entre pliegues. El
+promedio es el más alto de la comparación, pero no es constante: en algunos pliegues el modelo
+clasifica casi todos los ensayos y en otros vuelve a fallar en la clase minoritaria. La causa
+principal es la composición de la muestra. RF acertó \RFCorrectF{} de 154 flexiones y
+\RFCorrectFC{} de 27 flexión--cortante, frente a \RFCorrectC{} de 14 cortantes. La agregación de
+árboles reduce la varianza, pero no crea información donde hay pocos ejemplos. Por eso un $F_1$
+macro alto no debe interpretarse como una detección fiable de falla frágil.
+
+La prueba reservada confirma esa lectura. RF acertó \TestCorrectF{} de \TestNF{} flexiones y
+\TestCorrectFC{} de \TestNFC{} flexión--cortante, pero ninguno de los \TestNC{} cortantes. El $F_1$
+macro de \TestFone{} refleja sobre todo el buen desempeño en la clase dominante. Con solo tres
+casos de cortante, una sensibilidad de \TestCRecall{} tiene un intervalo muy amplio y no permite
+estimar la tasa real de detección. Este resultado coincide con la dificultad señalada por
+\cite{yu2023b} al trabajar con clases desbalanceadas, y con la necesidad de ampliar la base con
+ensayos de falla por cortante que plantea \cite{ali2022}.
+
+La comparación con la literatura exige cautela. \cite{mega2023} aplicó bosques aleatorios a la misma
+base y \cite{mega2025} empleó redes neuronales con variables básicas, pero sus particiones y
+criterios de balanceo no coinciden con los de aquí. Por ello no es posible atribuir una diferencia
+de desempeño a un algoritmo concreto sin repetir los experimentos modificando un solo componente a
+la vez. Lo que sí puede afirmarse es que, bajo el protocolo común, RF conservó la ventaja en MCC y
+$F_1$ macro, mientras DT y XGB intercambiaron posiciones según la métrica. Esa sensibilidad al
+criterio es parte del resultado, no un detalle de implementación.
+
+También hay que distinguir entre selección y explicación. SMOTE se aplicó dentro de cada pliegue y
+la validación conservó sus valores originales, de modo que la búsqueda no introdujo datos
+sintéticos en la medición. SHAP se calculó después, sobre el modelo seleccionado y sin
+reentrenamiento. Las atribuciones globales y locales describen cómo el estimador usa las nueve
+entradas, pero no sustituyen una lectura mecánica de la falla. Las tres variables con mayor
+contribución, \ShapVarOne{}, \ShapVarTwo{} y \ShapVarThree{}, son coherentes con la influencia
+conocida de la geometría y la resistencia, aunque su orden podría cambiar con otra muestra.
+
+La pérdida de rendimiento al separar estudios es probablemente más relevante que la elección entre
+ensambles. La muestra reservada dentro de PEER no equivale a una campaña externa inédita, por lo
+que debe leerse como evidencia interna exploratoria, no como certificación externa. Las regiones
+de decisión bidimensionales son cortes
+de clasificadores de nueve entradas, no curvas de interacción derivadas de equilibrio. Las
+importancias por permutación y SHAP identifican asociaciones explotadas por el modelo, pero una
+variable con alta atribución no es una causa demostrada del daño.
+
+Las limitaciones principales son el escaso número de casos minoritarios, la incertidumbre en los
+hiperparámetros seleccionados, la ausencia de validación externa prospectiva y la falta de
+calibración independiente. Se recomiendan la validación entre laboratorios no observados e
+incertidumbre estimada con auditorías nuevas. El sistema es útil para una evaluación preliminar,
+por lo que es necesario contar con mayor cantidad de datos normalizados para continuar con el
+entrenamiento y la calibración de los modelos.
+
+\section{Conclusiones}
+\begin{enumerate}
+\item Con predictores, partición y validación comunes, RF maximizó el $F_1$ macro de validación
+(\RFCvFone{}) y alcanzó el mayor MCC sobre predicciones OOF (\RFMcc{}); DT y XGB cambiaron de orden
+según se empleara $F_1$ de validación o $F_1$ OOF.
+\item El desglose por mecanismo muestra diferencias en la detección de cortante según el algoritmo.
+En la prueba reservada, el modelo seleccionado alcanzó $F_1$ de \TestFone{}, con una sensibilidad
+de cortante de \TestCRecall{} (\TestCorrectC{} de \TestNC{} casos), apoyada en el reducido número
+de casos minoritarios.
+\item Al agrupar por estudio experimental disminuyó el $F_1$ de los tres modelos, lo que sitúa la
+transferencia entre campañas como la limitación principal. El protocolo propuesto apoya la
+investigación experimental, pero requiere ensayos externos y calibración antes de cualquier
+aplicación normativa.
+\end{enumerate}
+
+\section*{Disponibilidad de datos y código}
+Los ensayos provienen de la base experimental PEER (\url{https://peer.berkeley.edu/}). El código,
+la configuración y los modelos entrenados con los datos procesados se distribuyen en
+\url{\repo}. El uso de la base debe respetar los términos y la atribución de PEER.
+
+\clearpage
+\begin{thebibliography}{10}
+\bibitem{ali2022} Ali, N.M.; Farouk, A.I.B.; Haruna, S.I.; Alanazi, H.; Adamu, M.; Ibrahim, Y.E. Feature selection approach for failure mode detection of reinforced concrete bridge columns. \textit{Case Studies in Construction Materials} \textbf{2022}, \textit{17}, Article e01383. \href{https://doi.org/10.1016/j.cscm.2022.e01383}{doi:10.1016/j.cscm.2022.e01383}.
+\bibitem{gai2024} Gai, T.; Yu, D.; Zeng, S.; Lin, J.C.-W. A multi-strategy fusion identification model for failure mode of reinforced concrete column. \textit{ISA Transactions} \textbf{2024}, \textit{148}, 374--386. \href{https://doi.org/10.1016/j.isatra.2024.03.018}{doi:10.1016/j.isatra.2024.03.018}.
+\bibitem{kim2024} Kim, S.; Hwang, H.; Oh, K.; Shin, J. A machine-learning-based failure mode classification model for reinforced concrete columns using simple structural information. \textit{Applied Sciences} \textbf{2024}, \textit{14}(3), Article 1243. \href{https://doi.org/10.3390/app14031243}{doi:10.3390/app14031243}.
+\bibitem{li2025} Li, R.-H.; Zhu, X.-Y.; Wei, S.; Li, H.-N. Probabilistic prediction model for failure mode of RC columns based on a two-stage method combining machine learning and Bayesian classifier. \textit{Structures} \textbf{2025}, \textit{74}, Article 108462. \href{https://doi.org/10.1016/j.istruc.2025.108462}{doi:10.1016/j.istruc.2025.108462}.
+\bibitem{mega2023} Megalooikonomou, K.G.; Beligiannis, G.N. Random forests machine learning applied to PEER structural performance experimental columns database. \textit{Applied Sciences} \textbf{2023}, \textit{13}(23), Article 12821. \href{https://doi.org/10.3390/app132312821}{doi:10.3390/app132312821}.
+\bibitem{mega2025} Megalooikonomou, K.G.; Beligiannis, G.N. Application of supervised neural networks to classify failure modes in reinforced concrete columns using basic structural data. \textit{Applied Sciences} \textbf{2025}, \textit{15}(18), Article 10175. \href{https://doi.org/10.3390/app151810175}{doi:10.3390/app151810175}.
+\bibitem{wen2025} Wen, Y.; Zhou, S.; Cai, G.; He, Z.; Si Larbi, A. Comprehensive assessment of failure mode and shear capacity of reinforced concrete circular columns based on data-driven machine learning methods. \textit{Engineering Applications of Artificial Intelligence} \textbf{2025}, \textit{150}, Article 110603. \href{https://doi.org/10.1016/j.engappai.2025.110603}{doi:10.1016/j.engappai.2025.110603}.
+\bibitem{yu2023} Yu, B.; Cheng, H.; Yu, Z.; Li, B.; Zhang, Q. Physics-supervised ensemble learning model for predicting failure modes of reinforced concrete columns. \textit{Engineering Structures} \textbf{2023}, \textit{292}, Article 116560. \href{https://doi.org/10.1016/j.engstruct.2023.116560}{doi:10.1016/j.engstruct.2023.116560}.
+\bibitem{yu2023b} Yu, B.; Xie, L.; Yu, Z.; Cheng, H. Classification method for failure modes of RC columns based on class-imbalanced datasets. \textit{Structures} \textbf{2023}, \textit{48}, 694--705. \href{https://doi.org/10.1016/j.istruc.2022.12.063}{doi:10.1016/j.istruc.2022.12.063}.
+\bibitem{yu2022} Yu, B.; Yu, Z.; Li, Q.; Li, B. Classification method for failure modes of RC columns based on key characteristic parameters. \textit{Structural Engineering and Mechanics} \textbf{2022}, \textit{84}(1), 1--16. \href{https://doi.org/10.12989/sem.2022.84.1.001}{doi:10.12989/sem.2022.84.1.001}.
+\end{thebibliography}
+\end{document}
